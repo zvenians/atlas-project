@@ -79,7 +79,7 @@
 ## 3. Basemap & Satellite Imagery Register
 
 ### GEO-MAP-001 — Authoritative MapLibre Geospatial Basemap
-- **Map Engine:** MapLibre GL JS v4.7.1 (`/src/vendor/maplibre-gl.js`)
+- **Map Engine:** MapLibre GL JS v4.7.1 (`/src/vendor/maplibre-gl.mjs`)
 - **License:** BSD 3-Clause License
 - **Tile Imagery Endpoint:** Esri World Imagery (ArcGIS Online)
 - **Attribution Notice:** *"Basemap: Esri World Imagery (Maxar, Earthstar Geographics) | Roads: OpenStreetMap contributors"*
