@@ -33,7 +33,7 @@ export function seed(){
  const shipments=Array.from({length:30},(_,i)=>{
  const s=shipment(start,i%10,'S-'+(1001+i))
  if(i<10)Object.assign(s,{trip:fleet[i].trip,status:'IN_TRANSIT',weight:fleet[i].load,created:start-1200000,from:start-1200000})
- else if(i<20)s.status=i<18?'READY':'DRAFT'
+ else if(i<20){s.status=i<18?'READY':'DRAFT';if(i%5===3)s.cargo='Liquid'}
  else {s.created=s.from=start-(i-19)*86400000;s.until=s.created+3600000;s.delivered=s.until+(i%4?-300000:600000);s.status='DELIVERED'}
  return s})
  const trips:Trip[]=fleet.slice(0,10).map((v,i)=>({id:v.trip,vehicle:v.id,ids:[shipments[i].id],phase:'Driving',steps:[{phase:'Driving',at:start-1200000}],created:start-1200000}))
@@ -139,7 +139,7 @@ export function tick(s:Store){
 }
 export class SimulatedTelemetryProvider {
  listeners=new Set<()=>void>()
- constructor(public s:Store){}
+ s:Store; constructor(s:Store){this.s=s}
  subscribe(fn:()=>void){this.listeners.add(fn);return ()=>this.listeners.delete(fn)}
  notify(){this.listeners.forEach(fn=>fn())}
  getSnapshot(){return {at:this.s.now,fleet:this.s.fleet.map(v=>({...v,...fix(v),source:'SIM',ignition:!!v.speed}))}}
@@ -153,3 +153,4 @@ export class SimulatedTelemetryProvider {
  replay(i:number){return this.s.frames[i]}
  reset(){requireThat(this.s.role==='Tenant Admin');Object.assign(this.s,seed());this.notify()}
 }
+

@@ -219,7 +219,7 @@ export function computeCumulativeDistances(waypoints) {
  * @param {Array<Array<number>>} waypoints - Polyline coordinates [[lng, lat], ...]
  * @param {number} progressOrDistance - Normalized progress [0, 1] or arc-length in meters
  * @param {object} [options] - Configuration options { isDistance: boolean, routeId: string|number, speedMps: number }
- * @returns {object} Canonical sample
+ * Canonical sample
  */
 export function getRouteSample(waypoints, progressOrDistance, options = {}) {
   const n = waypoints ? waypoints.length : 0;
@@ -522,4 +522,5 @@ export function hubsToGeoJSON() {
     })),
   };
 }
+
 
