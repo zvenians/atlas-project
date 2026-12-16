@@ -185,3 +185,30 @@ test('3D Route Window: getRouteWindow samples curved vs straight geometry', () =
   const maxLateralStraight = Math.max(...winStraight.samples.map(s => Math.abs(s.x)));
   assert.ok(maxLateralStraight < 5.0, `Straight road must have low lateral displacement, got ${maxLateralStraight}m`);
 });
+
+test('Container bogie follows the kingpin on all ten OSM corridors', async () => {
+  const {trailerYaw} = await import('../src/3d/routes.js');
+  const model = createTruckMesh(THREE, VEHICLE_TYPES[0], 0);
+  const hitch = model.getObjectByName('articulated');
+  const wheels = model.userData.wheels;
+  const bogie = wheels.filter(w=>w.parent===hitch);
+  assert.equal(bogie.length,12);
+  assert.equal(wheels.filter(w=>w.parent===model).length,10);
+  const local = new THREE.Vector3(), anchor=hitch.position.clone();
+  let points=0, peak=0;
+  for (const r of ROUTES) {
+    const length=getRouteSample(r.waypoints,0).totalDistanceMeters;
+    for(let m=12; m<length; m+=5) {
+      const {samples}=getRouteWindow(r.waypoints,m,12,3,2.5,true);
+      const yaw=trailerYaw(samples,hitch.position.z);
+      assert.ok(Number.isFinite(yaw)&&Math.abs(yaw)<=0.35);
+      peak=Math.max(peak,Math.abs(yaw));
+      hitch.rotation.y=yaw;
+      assert.ok(hitch.getWorldPosition(local).distanceTo(anchor)<1e-6);
+      assert.ok(Math.abs(bogie[0].getWorldPosition(local).y-0.525)<1e-6);
+      points++;
+    }
+  }
+  assert.ok(peak>0.01);
+  console.log({points,peak});
+});

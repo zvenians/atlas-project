@@ -1,127 +1,226 @@
-import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
-import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
-import { resolve, extname } from 'node:path';
-
-const root = process.cwd();
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
-  '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.mjs':'text/javascript; charset=utf-8' };
-const server = createServer((req,res) => {
-  const pathname = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-  const path = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
-  const nRoot = root.replace(/\\/g, '/'); const nPath = path.replace(/\\/g, '/');
-  if (!nPath.startsWith(nRoot + '/') && nPath !== nRoot) {
-    res.writeHead(403); res.end('Forbidden'); return;
-  }
-  try {
-    const body = readFileSync(path);
-    res.writeHead(200, {'content-type':mime[extname(path)] ?? 'application/octet-stream'});
-    res.end(body);
-  } catch { res.writeHead(404); res.end('Not found'); }
-});
-await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-const port=server.address().port;
-let browser;
-const results=[];
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+const server = await preview({ preview: { port: 4201 } }),
+  url = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ args: ["--disable-webgl"] });
+const out = process.env.EVIDENCE || "artifacts/browser";
+mkdirSync(out, { recursive: true });
+const errors = [],
+  events = [];
+const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+p.setDefaultTimeout(11000);
+p.on("pageerror", (e) => errors.push(e.message));
+await p.route(/^https:/, (r) => r.abort());
+const shot = async (name) => {
+  await p.screenshot({
+    path: out + "/" + name + ".jpg",
+    quality: 82,
+    animations: "disabled",
+  });
+};
+const button = (name, root = p) =>
+  root.getByRole("button", { name, exact: typeof name === "string" }).first();
+const click = async (name, root) => {
+  console.log("click", name);
+  await button(name, root).click();
+  events.push(String(name));
+};
+const nav = async (name) => {
+  console.log("nav", name);
+  await p.locator("aside").getByRole("link", { name, exact: true }).click();
+  await p.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
+  events.push(name);
+};
+const modal = p.locator("dialog");
+const field = (name) => modal.getByLabel(name, { exact: true });
 try {
-  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-  for (const size of [{width:1440,height:900},{width:390,height:844}]) {
-    const page=await browser.newPage({viewport:size});
-    const pageErrors=[];
-    page.on('pageerror',e=>pageErrors.push(e.message));
-    try {
-      await page.goto('http://'+'127.0.0.1:'+port+'/',{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(()=>Boolean(window.ATLAS_V21?.sim && window.__atlasCanvasLoops),{timeout:15000});
-      assert.equal(await page.locator('#atlas-legacy-workspace').isVisible(),false,'legacy hidden at root');
-      await page.waitForFunction(()=>window.__atlasCanvasLoops.getActiveLoopCount()===1);
-      assert.deepEqual(await page.evaluate(()=>window.__atlasCanvasLoops.getStats().active),['atlas-3d-canvas'],
-        'landing is the only actual scheduled canvas');
-      await page.evaluate(()=>window.switchView('overview'));
-      assert.equal(await page.locator('#view-overview').isVisible(),true,'overview visible');
-      assert.deepEqual(await page.evaluate(()=>window.__atlasCanvasLoops.getStats().active),['atlas-3d-canvas-mini'],
-        'overview alone owns the scheduled frame');
-      await page.evaluate(()=>window.switchView('map'));
-      assert.equal(await page.locator('#view-map').isVisible(),true,'map visible');
-      assert.deepEqual(await page.evaluate(()=>window.__atlasCanvasLoops.getStats().active),['atlas-3d-canvas-full'],
-        'map alone owns the scheduled frame');
-
-      // Actual RAF lifecycle, not a synthetic active-view counter.
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.waitForFunction(()=>window.__atlasCanvasLoops.getActiveLoopCount()===0);
-      assert.equal(await page.evaluate(()=>window.__atlasCanvasLoops.getStats().reducedMotion),true);
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.waitForFunction(()=>window.__atlasCanvasLoops.getActiveLoopCount()===1);
-      assert.deepEqual(await page.evaluate(()=>window.__atlasCanvasLoops.getStats().active),
-        ['atlas-3d-canvas-full'],'map loop resumes after reduced-motion toggles off');
-      await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
-      assert.equal(await page.evaluate(()=>window.__atlasCanvasLoops.getActiveLoopCount()),0,
-        'pagehide cancels pending frames');
-      await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
-      await page.waitForFunction(()=>window.__atlasCanvasLoops.getActiveLoopCount()===1);
-      await page.evaluate(()=>window.setCamMode('chase'));
-      assert.match(await page.locator('#atlas-legacy-notice').innerText(),/chase/i,'camera mode switches to 3D chase tracking');
-      await page.evaluate(()=>window.resetOrbit());
-      assert.match(await page.locator('#atlas-legacy-notice').innerText(),/reset/i,'resetOrbit restores 3D tactical perspective');
-
-      await page.evaluate(()=>window.toggleSimPlay());
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().status),'RUNNING','primary toggleSimPlay starts canonical engine');
-      await page.evaluate(()=>window.changePrimarySimSpeed('2'));
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().speedMultiplier),2,'primary speed selector updates canonical engine');
-      await page.evaluate(()=>window.resetSim());
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().status),'PAUSED','primary resetSim pauses canonical engine');
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().tick),0,'primary resetSim resets tick to 0');
-
-      await page.goto('http://'+'127.0.0.1:'+port+'/#legacy',{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(()=>Boolean(window.ATLAS_V21?.sim && window.__atlasCanvasLoops),{timeout:15000});
-      assert.equal(await page.locator('#atlas-legacy-workspace').isVisible(),true,'legacy view visible');
-      assert.equal(await page.evaluate(()=>window.__atlasCanvasLoops.getActiveLoopCount()),0,'all 3 primary canvas loops stopped on /#legacy');
-      await page.locator('#btn-pause').click();
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().status),'PAUSED');
-      const t0=await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().tick);
-      await page.locator('#btn-step').click();
-      const t1=await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().tick);
-      assert.equal(t1,t0+1,'manual step increments exactly one tick');
-      await page.locator('#scenarioPreset').selectOption('SIGNAL_LOSS');
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().scenario),'SIGNAL_LOSS');
-      await page.locator('#btn-play').click();
-      await page.waitForFunction(
-        t=>window.ATLAS_V21.sim.snapshot().tick>t,t1,{timeout:5000});
-      assert.equal(await page.evaluate(
-        ()=>window.ATLAS_V21.sim.snapshot().vehicles.every(v=>v.signalStatus==='LOST')),true,
-        'signal loss propagates');
-      await page.locator('#btn-pause').click();
-      const before=await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().tick);
-      await page.waitForTimeout(1200);
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.sim.snapshot().tick),before,'pause holds');
-
-      await page.evaluate(()=>window.toggleMapPitch());
-      assert.match(await page.locator('#svg-map').getAttribute('style')??'',/rotateX/);
-      assert.equal((await page.locator('svg').first().getAttribute('style')??'').includes('rotateX'),false,
-        'camera not applied to dashboard KPI svg');
-
-      await page.evaluate(()=>window.openNewShipmentModal());
-      assert.equal(await page.locator('#modal-new-shipment').isVisible(),true);
-      await page.locator('#modal-new-shipment button').filter({hasText:'Save Shipment'}).click();
-      assert.equal(await page.evaluate(()=>window.ATLAS_V21.getShipments().length),1,'local shipment saved');
-      assert.equal(await page.locator('#modal-new-shipment').isVisible(),false);
-
-      const csvCount = await page.evaluate(() => {
-        return window.ATLAS_V21.importCsv('id,origin,destination,weightKg,status\n"SHP-CSV-1","Kariangau, Gate 2","Balikpapan, Depot",1250,READY').length;
-      });
-      assert.equal(csvCount,1,'quoted comma CSV row imported cleanly');
-
-      assert.deepEqual(pageErrors,[],'uncaught browser exceptions');
-      results.push({viewport:size,pass:true,checks:18,pageErrors});
-    } finally {
-      await page.close();
-    }
+  await p.goto(url);
+  await click("EN");
+  for (const x of ["Product", "Case study", "About"]) {
+    await click(x);
+    await click("Close", modal);
   }
-  console.log('ATLAS Chromium browser smoke PASS '+JSON.stringify(results));
-} catch(e) {
-  console.error('ATLAS Chromium browser smoke FAILED',e.stack??e);
-  process.exitCode=1;
+  await click("Guided tour");
+  await click("Next");
+  await click("Back");
+  await click("Close", p.locator(".tour"));
+  await click("Pause");
+  const clock = () => p.locator(".clock small").innerText();
+  const before = await clock();
+  await p.waitForTimeout(1100);
+  assert.equal(await clock(), before);
+  await click("Step");
+  assert.notEqual(await clock(), before);
+  for (const x of [2, 4, 1])
+    await p.locator(".clock select").selectOption({ label: x + "×" });
+  await click(/New shipment/);
+  await field("Client").fill("Demo E2E");
+  await click("Save", modal);
+  const row = p.locator("tr").filter({ hasText: "Demo E2E" }).first();
+  const id = await row.locator("button").innerText();
+  await row.locator("button").click();
+  await click("Edit", modal);
+  await field("Special handling").fill("Keep dry");
+  await click("Save", modal);
+  await row.getByRole("checkbox").check();
+  await click(/Mark ready/);
+  assert.match(await row.innerText(), /READY/);
+  await p.reload();
+  await p.getByPlaceholder("Search").fill(id);
+  assert.match(await row.innerText(), /READY/);
+  const download = p.waitForEvent("download");
+  await click(/Export/);
+  assert.match((await download).suggestedFilename(), /csv/);
+  await click("Import CSV");
+  await modal
+    .locator("[type=file]")
+    .setInputFiles({
+      name: "demo.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        'id,destination,origin,weightKg,client\nABC,km13,kariangau,300,"One, two"\nABC,km13,kariangau,400,X\nBAD,km13,kariangau,-1,Y',
+      ),
+    });
+  await modal.getByText(/BAD.*Weight/).waitFor();
+  await shot("csv");
+  await click("Merge valid rows", modal);
+  await p.getByPlaceholder("Search").fill("ABC");
+  await p.getByText("One, two").waitFor();
+  await nav("Dispatch");
+  await p.getByPlaceholder("Search").fill(id);
+  await p.getByRole("checkbox", { name: id }).check();
+  await click(/Rank vehicles/);
+  await shot("proposal");
+  await click(/Approve TRK-011/);
+  await click("Loaded");
+  await click("Driving");
+  const trip = await p.locator("section.panel h2").first().innerText();
+  await shot("committed");
+  await nav("Fleet");
+  await click(/TRK-011/);
+  for (const x of ["IoT", "Cargo", "Trips", "Telemetry"])
+    await click(x, p.locator(".inspector"));
+  const scenario = p.locator(".inspector select").last();
+  await scenario.selectOption("Signal loss");
+  for (let i = 0; i < 4; i++) await click("Step");
+  await shot("signal");
+  await scenario.selectOption("Normal");
+  await nav("Alerts");
+  await click("Acknowledge");
+  await click("Resolve");
+  await field("Note").fill("Mock device restored");
+  await click("Confirm", modal);
+  await p
+    .getByText(/Mock device restored/)
+    .first()
+    .waitFor();
+  await shot("resolved");
+  await nav("Rules");
+  await click(/New/);
+  await click("Confirm", modal);
+  await click("Edit");
+  await modal.locator("input").fill("38");
+  await click("Confirm", modal);
+  await click("Delete");
+  await click("Confirm", modal);
+  await nav("Trips");
+  await p.getByPlaceholder("Search").fill(trip);
+  for (let i = 0; i < 8 && (await button(/Advance simulation/).count()); i++)
+    await click(/Advance simulation/);
+  await click("Unloaded");
+  await p.getByRole("checkbox").check();
+  await click("e-POD");
+  await field("Recipient · Demo").fill("Recipient demo");
+  assert.equal(await button("Confirm e-POD").isDisabled(), true);
+  const rect = await modal.locator("canvas").boundingBox();
+  const sign = async () => {
+    await p.mouse.move(rect.x + 20, rect.y + 35);
+    await p.mouse.down();
+    for (let i = 0; i < 6; i++)
+      await p.mouse.move(rect.x + 30 + i * 25, rect.y + 40 + (i % 2) * 45, {
+        steps: 3,
+      });
+    await p.mouse.up();
+  };
+  await sign();
+  await click("Clear");
+  await sign();
+  await shot("signature");
+  await click("Confirm e-POD");
+  await modal.waitFor({ state: "hidden" });
+  await p.getByText(/Recipient demo/).waitFor();
+  await p.reload();
+  await p.getByRole("checkbox").uncheck();
+  await click(/Retry.*1/);
+  await p.getByPlaceholder("Search").fill(trip);
+  await p.locator("summary").click();
+  const png = await p.locator("img.sign").getAttribute("src");
+  const digest = createHash("sha256")
+    .update(Buffer.from(png.split(",")[1], "base64"))
+    .digest("hex");
+  assert.ok((await p.locator("code").innerText()).includes(digest));
+  await shot("delivered");
+  await nav("Shipments");
+  await p.getByPlaceholder("Search").fill(id);
+  assert.match(await row.innerText(), /DELIVERED/);
+  await nav("Analytics");
+  await p.locator(".tools select").selectOption({ label: "14 days" });
+  await nav("Replay");
+  await click("Step", p.locator("main > .row:not(.heading)").last());
+  await click("Play", p.locator("main > .row:not(.heading)").last());
+  await nav("Audit");
+  await p.getByPlaceholder("Search").fill(trip);
+  assert.match(await p.locator("main").innerText(), /DELIVERED/);
+  await nav("Map");
+  await p.locator(".truck").first().waitFor();
+  await click("Follow");
+  await button(/WebGL/).waitFor();
+  assert.equal(await p.locator(".truck").count(), 20);
+  await shot("fallback");
+  await click("Layers");
+  for (const label of ["Vehicles", "Routes", "Traffic", "Hubs", "Geofences"]) {
+    let box = p.getByRole("checkbox", { name: label });
+    await box.click();
+    if (label === "Vehicles")
+      assert.equal(await p.locator(".truck").count(), 0);
+    await box.click();
+  }
+  await click("Layers");
+  await p.locator(".truck").nth(2).click();
+  await p.locator(".inspector").waitFor();
+  await click("Close", p.locator(".mapbox"));
+  await click(/⌖ Fleet/);
+  await click(/⌖ Corridor/);
+  await click(/⌖ Vehicle/);
+  await nav("Settings");
+  await p.getByLabel("Persona").selectOption("Customer");
+  assert.equal(await button(/New shipment/).count(), 0);
+  await p.reload();
+  await p.getByRole("heading", { name: "Shipments" }).waitFor();
+  await nav("Settings");
+  await p.getByLabel("Persona").selectOption("Tenant Admin");
+  await p.goto(url + "#legacy");
+  await p.getByRole("heading", { name: "Overview" }).waitFor();
+  assert.deepEqual(errors, []);
+  writeFileSync(
+    out + "/workflow.json",
+    JSON.stringify({ id, trip, digest, events, errors }, null, 2),
+  );
+  console.log("PASS", events.length);
+} catch (e) {
+  console.log(
+    await p
+      .locator("body")
+      .innerText()
+      .then((t) => t.slice(-800)),
+    errors,
+  );
+  await shot("failure");
+  throw e;
 } finally {
-  if(browser)await browser.close();
-  server.close();
+  await browser.close();
+  server.httpServer.close();
 }

@@ -1,0 +1,117 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "source": "fd0c58b",
+    "errors": [
+      "WebGL2 is required to display this map. We are sorry, but it seems that your browser does not support WebGL2, a technology for rendering 3D graphics o"
+    ],
+    "load": 1432.800000011921,
+    "jsBytes": 3772872,
+    "fcp": 844
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "source": "fd0c58b",
+    "errors": [
+      "WebGL2 is required to display this map. We are sorry, but it seems that your browser does not support WebGL2, a technology for rendering 3D graphics o"
+    ],
+    "load": 1048.1000000238419,
+    "jsBytes": 3772872,
+    "fcp": 576
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "source": "fd0c58b",
+    "errors": [
+      "WebGL2 is required to display this map. We are sorry, but it seems that your browser does not support WebGL2, a technology for rendering 3D graphics o"
+    ],
+    "load": 1063.5999999642372,
+    "jsBytes": 3772872,
+    "fcp": 648
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "source": "841edd3",
+    "errors": [],
+    "load": 364.10000002384186,
+    "jsBytes": 184275,
+    "fcp": 128
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "source": "841edd3",
+    "errors": [],
+    "load": 432.60000002384186,
+    "jsBytes": 184275,
+    "fcp": 196
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "source": "841edd3",
+    "errors": [],
+    "load": 525.5,
+    "jsBytes": 184275,
+    "fcp": 120
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "source": "fd0c58b",
+    "errors": [],
+    "load": 0,
+    "jsBytes": 24275
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "source": "fd0c58b",
+    "errors": [
+      "WebGL2 is required to display this map. We are sorry, but it seems that your browser does not support WebGL2, a technology for rendering 3D graphics o"
+    ],
+    "load": 1214.800000011921,
+    "jsBytes": 3772872,
+    "fcp": 544
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "source": "fd0c58b",
+    "errors": [],
+    "load": 0,
+    "jsBytes": 838757,
+    "fcp": 608
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "source": "841edd3",
+    "errors": [],
+    "load": 318,
+    "jsBytes": 184275,
+    "fcp": 148
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "source": "841edd3",
+    "errors": [],
+    "load": 270.89999997615814,
+    "jsBytes": 184275,
+    "fcp": 96
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "source": "841edd3",
+    "errors": [],
+    "load": 255.19999998807907,
+    "jsBytes": 184275,
+    "fcp": 96
+  }
+]

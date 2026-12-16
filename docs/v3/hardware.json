@@ -1,0 +1,184 @@
+[
+  {
+    "channel": "msedge",
+    "browser": "159.0.4402.55",
+    "cpu": "13th Gen Intel(R) Core(TM) i3-1315U",
+    "platform": "win32",
+    "errors": [],
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A9) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "initMs": 436,
+    "samples": [
+      {
+        "i": 0,
+        "name": "Ikuti",
+        "ms": 3000.699999988079,
+        "frames": 158,
+        "rafP95": 29.600000023841858,
+        "heap": 24918999,
+        "stats": {
+          "frame": 233,
+          "calls": 323,
+          "triangles": 13828,
+          "points": 0,
+          "lines": 0,
+          "meters": 1644.47,
+          "level": "high"
+        }
+      },
+      {
+        "i": 0,
+        "name": "Kejar",
+        "ms": 3007.300000011921,
+        "frames": 176,
+        "rafP95": 20.5,
+        "heap": 22102052,
+        "stats": {
+          "frame": 489,
+          "calls": 455,
+          "triangles": 16636,
+          "points": 0,
+          "lines": 0,
+          "meters": 1691.34,
+          "level": "high"
+        }
+      },
+      {
+        "i": 1,
+        "name": "Ikuti",
+        "ms": 3007.2000000476837,
+        "frames": 175,
+        "rafP95": 20.799999952316284,
+        "heap": 17539489,
+        "stats": {
+          "frame": 249,
+          "calls": 247,
+          "triangles": 12108,
+          "points": 0,
+          "lines": 0,
+          "meters": 1438.21,
+          "level": "high"
+        }
+      },
+      {
+        "i": 1,
+        "name": "Kejar",
+        "ms": 3003,
+        "frames": 175,
+        "rafP95": 22.099999964237213,
+        "heap": 22025407,
+        "stats": {
+          "frame": 496,
+          "calls": 387,
+          "triangles": 14968,
+          "points": 0,
+          "lines": 0,
+          "meters": 1489.98,
+          "level": "high"
+        }
+      },
+      {
+        "i": 2,
+        "name": "Ikuti",
+        "ms": 3003.899999976158,
+        "frames": 172,
+        "rafP95": 21.600000023841858,
+        "heap": 20217764,
+        "stats": {
+          "frame": 244,
+          "calls": 245,
+          "triangles": 12188,
+          "points": 0,
+          "lines": 0,
+          "meters": 4288.14,
+          "level": "high"
+        }
+      },
+      {
+        "i": 2,
+        "name": "Kejar",
+        "ms": 3007,
+        "frames": 166,
+        "rafP95": 24.400000035762787,
+        "heap": 28025345,
+        "stats": {
+          "frame": 484,
+          "calls": 389,
+          "triangles": 15056,
+          "points": 0,
+          "lines": 0,
+          "meters": 4337.83,
+          "level": "high"
+        }
+      },
+      {
+        "i": 3,
+        "name": "Ikuti",
+        "ms": 3000.199999988079,
+        "frames": 174,
+        "rafP95": 20.5,
+        "heap": 27517423,
+        "stats": {
+          "frame": 264,
+          "calls": 96,
+          "triangles": 9850,
+          "points": 0,
+          "lines": 0,
+          "meters": 2834.67,
+          "level": "high"
+        }
+      },
+      {
+        "i": 3,
+        "name": "Kejar",
+        "ms": 3010.599999964237,
+        "frames": 177,
+        "rafP95": 20.400000035762787,
+        "heap": 34630829,
+        "stats": {
+          "frame": 513,
+          "calls": 130,
+          "triangles": 11426,
+          "points": 0,
+          "lines": 0,
+          "meters": 2874.79,
+          "level": "high"
+        }
+      },
+      {
+        "i": 4,
+        "name": "Ikuti",
+        "ms": 3005.900000035763,
+        "frames": 176,
+        "rafP95": 21.19999998807907,
+        "heap": 43966765,
+        "stats": {
+          "frame": 252,
+          "calls": 251,
+          "triangles": 12188,
+          "points": 0,
+          "lines": 0,
+          "meters": 8779.7,
+          "level": "high"
+        }
+      },
+      {
+        "i": 4,
+        "name": "Kejar",
+        "ms": 3001,
+        "frames": 143,
+        "rafP95": 21.100000023841858,
+        "heap": 32917811,
+        "stats": {
+          "frame": 460,
+          "calls": 393,
+          "triangles": 14948,
+          "points": 0,
+          "lines": 0,
+          "meters": 8820.38,
+          "level": "high"
+        }
+      }
+    ],
+    "remaining": 0
+  }
+]

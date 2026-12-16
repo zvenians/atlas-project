@@ -1,0 +1,15 @@
+{
+  "events": [
+    {
+      "state": "hidden",
+      "clock": "Data simulasi · 08:00:04 WITA",
+      "frame": 35
+    },
+    {
+      "state": "visible",
+      "clock": "Data simulasi · 08:00:04 WITA",
+      "frame": 35
+    }
+  ],
+  "errors": []
+}

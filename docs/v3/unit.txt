@@ -1,0 +1,49 @@
+
+> atlas-command-center@3.0.0 test
+> node --test tests/*.test.js
+
+✔ 3D Vehicles: 5 distinct vehicle classes configured with realistic dimensions (2.1713ms)
+✔ 3D Vehicles: createFleet generates exactly 20 articulated 3D truck models (131.6079ms)
+✔ 3D Routes: verified 10 Balikpapan hubs and 10 connected road corridors (0.2788ms)
+✔ 3D Routes: assignVehicleRoutes distributes 20 vehicles with round-trip paths (0.5852ms)
+✔ 3D Routes: interpolateRoute calculates smooth position and valid bearing heading (0.6672ms)
+✔ 3D Geospatial Projection: geoTo3D projects Balikpapan coordinates to 3D space (0.1719ms)
+✔ 3D GeoJSON: routesToGeoJSON and hubsToGeoJSON produce valid RFC-7946 features (0.3637ms)
+✔ 3D Route Metadata: ODbL license, OSM provider and valid Balikpapan bounds (0.1282ms)
+✔ 3D Arc-Length Math: computeCumulativeDistances is strictly monotonic (0.2321ms)
+✔ 3D Single Authoritative Route Sample: getRouteSample contract & tangent/normal orthogonality (0.5167ms)
+✔ 3D Metric Frame: transformToLocalFrame origin and axis orientation (0.5082ms)
+✔ 3D Route Window: getRouteWindow samples curved vs straight geometry (1.458ms)
+✔ same seed yields identical positions after equal ticks (3.3289ms)
+✔ pause prevents automatic advance; step works; reset replays (0.4222ms)
+✔ shipment validates input and enforces transitions (1.2979ms)
+✔ simulation supports setSpeed and setScenario (0.3314ms)
+✔ csv parsing and formula injection export sanitization (1.1667ms)
+✔ simulation bridge contract emits immutable snapshots for all controls (0.517ms)
+✔ invalid prototype speed and scenario are rejected (0.4291ms)
+✔ B-P0-03: csv parser handles RFC-4180 quoted commas, multiline fields, escaped quotes, and unicode (0.3482ms)
+✔ B-P0-03: csv parser strips stacked/whitespace formula prefixes, rejects malformed weights, and enforces size limits (3.9559ms)
+✔ 20 canonical vehicles, devices, route samples, fixed-step time and pause (9.0847ms)
+✔ all scenarios act prospectively on the selected entity and deduplicate (8.4451ms)
+✔ dispatch rejects maintenance, capacity, window, class, duplicate and local permission violations without partial writes (6.5198ms)
+✔ connected stops maintain geographic continuity and require independent proof, queued delivery is idempotent (46.125ms)
+✔ LTL combined load and non-contiguous routes (0.4115ms)
+✔ CSV handles BOM, reordered columns, multiline, duplicate IDs and invalid routes (7.9607ms)
+✔ replay snapshots stay fixed and never seek the live clock (1.4064ms)
+✔ adaptive quality downgrades only after sustained slow frames (0.7299ms)
+✔ adaptive quality recovers after sustained fast frames (0.1356ms)
+✔ invalid or missing frame samples do not change quality (0.1333ms)
+✔ single HTML document, no duplicate ids, no blocking fake alerts (2.1051ms)
+✔ single module bootstrap replaces inline handlers and runtime CDNs (0.6555ms)
+✔ application owns routing and provider subscription without global bridges (2.3203ms)
+✔ only the road adapter owns the WebGL lifecycle (1.4909ms)
+✔ active shell exposes integrated routes instead of a second legacy workspace (0.6358ms)
+✔ camera and provider state have one UI owner (1.1704ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 301.9298

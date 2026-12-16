@@ -1,10 +1,35 @@
 {
   "name": "atlas-command-center",
-  "version": "2.1.0-alpha.1",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check src/core/simulation.js && node --check src/core/shipments.js && node --check src/legacy-integration.js && node --check src/3d/vehicles.js && node --check src/3d/routes.js && node --check src/3d/scenes.js && node --check src/3d/map3d.js && node --check src/3d/bootstrap.js && node --check src/3d/quality.js && node --check tests/core.test.js && node --check tests/static.test.js && node --check tests/3d.test.js && node --check tests/quality.test.js"
+    "check": "node --check src/3d/engine.js && node --check src/3d/vehicles.js && node --check src/3d/routes.js && npm run typecheck",
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "biome lint --only=correctness/noUnreachable --only=suspicious/noDoubleEquals --only=suspicious/noDuplicateCase src/domain.ts src/main.ts src/import.ts src/store.ts src/3d/engine.js",
+    "e2e": "node tests/browser-smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "idb-keyval": "6.3.0",
+    "leaflet": "1.9.4",
+    "lucide-vue-next": "1.0.0",
+    "papaparse": "5.7.2",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/leaflet": "1.9.23",
+    "@types/papaparse": "5.5.3",
+    "@vitejs/plugin-vue": "6.1.1",
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vite": "8.4.3",
+    "vue-tsc": "3.4.2"
   }
 }

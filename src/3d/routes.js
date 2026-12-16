@@ -219,7 +219,7 @@ export function computeCumulativeDistances(waypoints) {
  * @param {Array<Array<number>>} waypoints - Polyline coordinates [[lng, lat], ...]
  * @param {number} progressOrDistance - Normalized progress [0, 1] or arc-length in meters
  * @param {object} [options] - Configuration options { isDistance: boolean, routeId: string|number, speedMps: number }
- * @returns {object} Canonical sample
+ * Canonical sample
  */
 export function getRouteSample(waypoints, progressOrDistance, options = {}) {
   const n = waypoints ? waypoints.length : 0;
@@ -396,7 +396,7 @@ export function transformToLocalFrame(pointLngLat, originLngLat, headingDeg) {
  * @param {number} [stepMeters=2.5] - Sampling interval along curve
  * @returns {{ samples: Array<{ dist: number, sLocal: number, x: number, z: number, lng: number, lat: number, heading: number, isCurved: boolean, tx: number, tz: number, nx: number, nz: number }>, originSample: object }}
  */
-export function getRouteWindow(waypoints, centerDistanceMeters, windowBefore = 60, windowAfter = 140, stepMeters = 2.5) {
+export function getRouteWindow(waypoints, centerDistanceMeters, windowBefore = 60, windowAfter = 140, stepMeters = 2.5, anchor = false) {
   const originSample = getRouteSample(waypoints, centerDistanceMeters, { isDistance: true });
   const total = originSample.totalDistanceMeters;
   if (total === 0) return { samples: [], originSample };
@@ -405,7 +405,7 @@ export function getRouteWindow(waypoints, centerDistanceMeters, windowBefore = 6
   const endDist = Math.min(total, centerDistanceMeters + windowAfter);
 
   const samples = [];
-  for (let s = startDist; s <= endDist; s += stepMeters) {
+  for (let s = anchor ? Math.floor(startDist/stepMeters)*stepMeters : startDist; s <= endDist; s += stepMeters) {
     const smp = getRouteSample(waypoints, s, { isDistance: true });
     const local = transformToLocalFrame(smp.lngLat, originSample.lngLat, originSample.headingDegrees);
     samples.push({
@@ -521,4 +521,18 @@ export function hubsToGeoJSON() {
       },
     })),
   };
+}
+
+
+
+// Estimate the axle path in the truck's local frame. Interpolate the two
+// stations around the bogie so crossing a ribbon vertex cannot snap the hitch.
+export function trailerYaw(samples, hitchZ, axleZ = -5.448) {
+  const i = samples.findIndex(p => p.sLocal >= axleZ);
+  if (i <= 0) return 0;
+  const a = samples[i - 1], b = samples[i];
+  const u = (axleZ - a.sLocal) / (b.sLocal - a.sLocal);
+  const x = a.x + (b.x - a.x) * u;
+  const z = a.z + (b.z - a.z) * u;
+  return Math.max(-0.35, Math.min(0.35, Math.atan2(-x, hitchZ - z)));
 }
