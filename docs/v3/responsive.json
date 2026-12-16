@@ -1,0 +1,213 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i3-1315U",
+  "metrics": [
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 1440,
+      "height": 900,
+      "load": 362.30000001192093,
+      "js": 68280,
+      "views": {
+        "landing": 176,
+        "overview": 522,
+        "map": 391,
+        "shipments": 283,
+        "dispatch": 242,
+        "fleet": 302,
+        "trips": 274,
+        "alerts": 295,
+        "rules": 288,
+        "analytics": 326,
+        "replay": 258,
+        "audit": 274,
+        "settings": 289
+      }
+    },
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 390,
+      "height": 844,
+      "load": 261.39999997615814,
+      "js": 68280,
+      "views": {
+        "landing": 168,
+        "overview": 471,
+        "map": 393,
+        "shipments": 321,
+        "dispatch": 344,
+        "fleet": 319,
+        "trips": 403,
+        "alerts": 359,
+        "rules": 298,
+        "analytics": 314,
+        "replay": 280,
+        "audit": 269,
+        "settings": 337
+      }
+    },
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 360,
+      "height": 800,
+      "load": 271.9000000357628,
+      "js": 68280,
+      "views": {
+        "landing": 163,
+        "overview": 507,
+        "map": 366,
+        "shipments": 367,
+        "dispatch": 273,
+        "fleet": 372,
+        "trips": 279,
+        "alerts": 271,
+        "rules": 264,
+        "analytics": 312,
+        "replay": 294,
+        "audit": 263,
+        "settings": 280
+      }
+    },
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 430,
+      "height": 932,
+      "load": 119,
+      "js": 68280,
+      "views": {
+        "landing": 175,
+        "overview": 461,
+        "map": 385,
+        "shipments": 379,
+        "dispatch": 279,
+        "fleet": 282,
+        "trips": 297,
+        "alerts": 764,
+        "rules": 354,
+        "analytics": 496,
+        "replay": 346,
+        "audit": 367,
+        "settings": 320
+      }
+    },
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 768,
+      "height": 1024,
+      "load": 332.60000002384186,
+      "js": 68280,
+      "views": {
+        "landing": 167,
+        "overview": 491,
+        "map": 464,
+        "shipments": 337,
+        "dispatch": 380,
+        "fleet": 487,
+        "trips": 388,
+        "alerts": 352,
+        "rules": 459,
+        "analytics": 494,
+        "replay": 927,
+        "audit": 434,
+        "settings": 430
+      }
+    },
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 1024,
+      "height": 768,
+      "load": 1171.8999999761581,
+      "js": 68280,
+      "views": {
+        "landing": 216,
+        "overview": 2744,
+        "map": 414,
+        "shipments": 360,
+        "dispatch": 273,
+        "fleet": 271,
+        "trips": 252,
+        "alerts": 223,
+        "rules": 216,
+        "analytics": 281,
+        "replay": 220,
+        "audit": 221,
+        "settings": 215
+      }
+    },
+    {
+      "browser": "chromium",
+      "version": "160.0.8195.19",
+      "width": 1920,
+      "height": 1080,
+      "load": 314.80000001192093,
+      "js": 68280,
+      "views": {
+        "landing": 170,
+        "overview": 700,
+        "map": 580,
+        "shipments": 367,
+        "dispatch": 233,
+        "fleet": 249,
+        "trips": 226,
+        "alerts": 214,
+        "rules": 217,
+        "analytics": 304,
+        "replay": 237,
+        "audit": 217,
+        "settings": 198
+      }
+    },
+    {
+      "browser": "firefox",
+      "version": "162.0",
+      "width": 1440,
+      "height": 900,
+      "load": 0,
+      "js": 0,
+      "views": {
+        "landing": 187,
+        "overview": 6013,
+        "map": 2086,
+        "shipments": 921,
+        "dispatch": 574,
+        "fleet": 1056,
+        "trips": 1031,
+        "alerts": 1085,
+        "rules": 669,
+        "analytics": 712,
+        "replay": 828,
+        "audit": 453,
+        "settings": 477
+      }
+    },
+    {
+      "browser": "firefox",
+      "version": "162.0",
+      "width": 390,
+      "height": 844,
+      "load": 2532,
+      "js": 68280,
+      "views": {
+        "landing": 176,
+        "overview": 1326,
+        "map": 1302,
+        "shipments": 928,
+        "dispatch": 782,
+        "fleet": 814,
+        "trips": 639,
+        "alerts": 651,
+        "rules": 720,
+        "analytics": 1124,
+        "replay": 941,
+        "audit": 531,
+        "settings": 570
+      }
+    }
+  ],
+  "errors": []
+}

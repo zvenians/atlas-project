@@ -1,0 +1,168 @@
+{
+  "stats": [
+    {
+      "init": 287,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+      "i": 0,
+      "mode": "Follow",
+      "frame": 56,
+      "calls": 366,
+      "triangles": 14340,
+      "points": 0,
+      "lines": 0,
+      "meters": 1577.64,
+      "level": "low"
+    },
+    {
+      "i": 0,
+      "mode": "Chase",
+      "frame": 99,
+      "calls": 480,
+      "triangles": 17268,
+      "points": 0,
+      "lines": 0,
+      "meters": 1592.78,
+      "level": "low"
+    },
+    {
+      "i": 0,
+      "mode": "Operator",
+      "frame": 145,
+      "calls": 275,
+      "triangles": 13456,
+      "points": 0,
+      "lines": 0,
+      "meters": 1608.21,
+      "level": "low"
+    },
+    {
+      "i": 0,
+      "mode": "Overview",
+      "frame": 198,
+      "calls": 289,
+      "triangles": 13548,
+      "points": 0,
+      "lines": 0,
+      "meters": 1622.72,
+      "level": "low"
+    },
+    {
+      "i": 0,
+      "mode": "Front",
+      "frame": 251,
+      "calls": 338,
+      "triangles": 14204,
+      "points": 0,
+      "lines": 0,
+      "meters": 1637.73,
+      "level": "low"
+    },
+    {
+      "i": 0,
+      "mode": "Side",
+      "frame": 292,
+      "calls": 269,
+      "triangles": 13070,
+      "points": 0,
+      "lines": 0,
+      "meters": 1655.1,
+      "level": "low"
+    },
+    {
+      "i": 1,
+      "mode": "Follow",
+      "frame": 47,
+      "calls": 244,
+      "triangles": 12072,
+      "points": 0,
+      "lines": 0,
+      "meters": 1363.22,
+      "level": "low"
+    },
+    {
+      "i": 1,
+      "mode": "Chase",
+      "frame": 100,
+      "calls": 367,
+      "triangles": 14880,
+      "points": 0,
+      "lines": 0,
+      "meters": 1380.92,
+      "level": "low"
+    },
+    {
+      "i": 2,
+      "mode": "Follow",
+      "frame": 30,
+      "calls": 241,
+      "triangles": 12120,
+      "points": 0,
+      "lines": 0,
+      "meters": 4142.59,
+      "level": "low"
+    },
+    {
+      "i": 2,
+      "mode": "Chase",
+      "frame": 80,
+      "calls": 346,
+      "triangles": 14692,
+      "points": 0,
+      "lines": 0,
+      "meters": 4161.39,
+      "level": "low"
+    },
+    {
+      "i": 3,
+      "mode": "Follow",
+      "frame": 26,
+      "calls": 100,
+      "triangles": 9898,
+      "points": 0,
+      "lines": 0,
+      "meters": 2643.77,
+      "level": "low"
+    },
+    {
+      "i": 3,
+      "mode": "Chase",
+      "frame": 79,
+      "calls": 231,
+      "triangles": 12882,
+      "points": 0,
+      "lines": 0,
+      "meters": 2661.92,
+      "level": "low"
+    },
+    {
+      "i": 4,
+      "mode": "Follow",
+      "frame": 30,
+      "calls": 251,
+      "triangles": 12188,
+      "points": 0,
+      "lines": 0,
+      "meters": 8554.42,
+      "level": "low"
+    },
+    {
+      "i": 4,
+      "mode": "Chase",
+      "frame": 73,
+      "calls": 368,
+      "triangles": 14756,
+      "points": 0,
+      "lines": 0,
+      "meters": 8567.63,
+      "level": "low"
+    },
+    {
+      "draws": 102,
+      "mean": 28.860576923076923,
+      "p95": 33.19999998807907
+    }
+  ],
+  "errors": []
+}
