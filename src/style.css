@@ -206,6 +206,7 @@ a {
   background: #10151b;
 }
 .landing img,
+.landing .yard,
 .landing:after {
   position: absolute;
   inset: 0;
@@ -214,10 +215,18 @@ a {
   object-fit: cover;
   z-index: -2;
 }
-.landing img {
+.landing img,
+.landing .yard {
   left: 10%;
   animation: camera 24s ease-in-out alternate infinite;
   filter: contrast(1.14) saturate(0.78);
+}
+.yard {
+  pointer-events: none;
+}
+.yard canvas {
+  display: block;
+  animation: enter 0.7s ease-out;
 }
 .landing:after {
   content: "";
@@ -745,7 +754,8 @@ article {
     z-index: 1099;
     border: 0;
   }
-  .landing img {
+  .landing img,
+  .landing .yard {
     left: 0%;
   }
   .landing:after {
@@ -819,7 +829,8 @@ article {
   .landing header nav button {
     padding: 5px;
   }
-  .landing img {
+  .landing img,
+  .landing .yard {
     left: 0;
     top: 14%;
     height: 42%;
@@ -918,7 +929,7 @@ article {
   }
   .sheet {
     position: relative;
-    margin-bottom:env(safe-area-inset-bottom);
+    margin-bottom: env(safe-area-inset-bottom);
     z-index: 8;
     background: var(--panel);
     border-radius: 12px;

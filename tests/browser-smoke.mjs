@@ -13,7 +13,7 @@ const errors = [],
 const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 p.setDefaultTimeout(11000);
 p.on("pageerror", (e) => errors.push(e.message));
-await p.route("https://**", (r) => r.abort());
+await p.route(/^https:/, (r) => r.abort());
 const shot = async (name) => {
   await p.screenshot({
     path: out + "/" + name + ".jpg",

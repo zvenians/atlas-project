@@ -163,8 +163,8 @@ function jump(x: Trip) {
   <section class="panel" v-for="x in list" :key="x.id">
     <div class="row">
       <h2>{{ x.id }}</h2>
-      <strong>{{ t(x.phase) }}</strong
-      ><span>{{ x.vehicle }} · {{ truck(x).driver }}</span
+      <strong>{{ t(x.phase) }}</strong><span
+        >{{ x.vehicle }} · {{ truck(x).driver }}</span
       ><button v-if="s.role !== 'Driver'" @click="locate(truck(x).i)">
         {{ t("Map") }}
       </button>
@@ -212,7 +212,7 @@ function jump(x: Trip) {
     >
       <summary>
         e-POD · {{ p.recipient }} · {{ time(p.at) }} ·
-        {{ t(x.phase === "DELIVERED" ? "DELIVERED" : "Outbox") }}
+        {{ t(s.proofs.includes(p) ? "DELIVERED" : "Outbox") }}
       </summary>
       <img class="sign" :src="p.signature" alt="e-POD" />
       <p>{{ p.note }} · GPS SIM {{ p.lat }}, {{ p.lng }}</p>
@@ -249,8 +249,10 @@ function jump(x: Trip) {
             ink = 0;
           "
         >
-          {{ t("Clear") }}</button
-        ><button class="primary" :disabled="busy || !ink">
+          {{ t("Clear") }}</button><button
+          class="primary"
+          :disabled="busy || !ink"
+        >
           {{ t("Confirm") }} e-POD
         </button>
       </div>

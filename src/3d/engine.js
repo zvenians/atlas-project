@@ -535,15 +535,16 @@ class Road {
       ),
     );
 
-    // Object pool for Guardrail Posts (60 pre-allocated meshes)
-    this._trackingPostPool = [];
-    const postGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8);
-    for (let p = 0; p < 60; p++) {
-      const post = new THREE.Mesh(postGeo, this._trackingMaterials.guardrail);
-      post.visible = false;
-      this._trackingRoadGroup.add(post);
-      this._trackingPostPool.push(post);
-    }
+    // The moving window contains at most 128 samples with two posts every third sample.
+    this.posts = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8),
+      this._trackingMaterials.guardrail,
+      86,
+    );
+    this.posts.frustumCulled = false;
+    this.posts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.postTransform = new THREE.Matrix4();
+    this._trackingRoadGroup.add(this.posts);
 
     // Object pool for Highway LED Light Poles (20 pre-allocated groups)
     this._trackingPolePool = [];
@@ -982,16 +983,18 @@ class Road {
     ) {
       const s = samples[i];
       for (const side of [-7.6, 7.6]) {
-        if (postIdx < this._trackingPostPool.length) {
-          const post = this._trackingPostPool[postIdx++];
-          post.position.set(s.x + s.nx * side, 0.4, s.z + s.nz * side);
-          post.visible = true;
-        }
+        this.posts.setMatrixAt(
+          postIdx++,
+          this.postTransform.makeTranslation(
+            s.x + s.nx * side,
+            0.4,
+            s.z + s.nz * side,
+          ),
+        );
       }
     }
-    for (let p = postIdx; p < this._trackingPostPool.length; p++) {
-      this._trackingPostPool[p].visible = false;
-    }
+    this.posts.count = postIdx;
+    this.posts.instanceMatrix.needsUpdate = true;
 
     // 7. Highway LED Lighting Poles from Pool
     let poleIdx = 0;
@@ -1012,13 +1015,15 @@ class Road {
     }
 
     // 8. Roadside Highway Infrastructure & Natural Tropical Corridor
-    let scIdx = 0;
+    for (const group of this._trackingSceneryPool) group.visible = false;
     for (
       let i = (5 - (Math.round(samples[0].dist / 2.5) % 5)) % 5;
-      i < numSamples && scIdx < this._trackingSceneryPool.length;
+      i < numSamples;
       i += 5
     ) {
       const s = samples[i];
+      const scIdx =
+        Math.abs(Math.round(s.dist / 12.5)) % this._trackingSceneryPool.length;
       const scGroup = this._trackingSceneryPool[scIdx];
       if (scGroup) {
         if (scGroup.userData.isGantry) {
@@ -1031,10 +1036,6 @@ class Road {
         }
         scGroup.visible = true;
       }
-      scIdx++;
-    }
-    for (let sc = scIdx; sc < this._trackingSceneryPool.length; sc++) {
-      this._trackingSceneryPool[sc].visible = false;
     }
   }
 }
@@ -1099,7 +1100,11 @@ export function mount(host, read, fail) {
     angle = 0,
     pitch = 0.19,
     drag = null,
-    previousMode = "";
+    previousMode = "",
+    transition = 0;
+  const cameraStart = new T.Vector3(),
+    cameraEnd = new T.Vector3();
+  const glassWheels = [];
   if (v.i === 3)
     loadHeroGLBTruck(T)
       .then((mesh) => {
@@ -1109,6 +1114,13 @@ export function mount(host, read, fail) {
         mesh.position.y -= new T.Box3().setFromObject(mesh).min.y;
         model.visible = false;
         group.add(mesh);
+        mesh.traverse((obj) => {
+          if (/wheel/i.test(obj.name) && !obj.isMesh) glassWheels.push(obj);
+        });
+        road._trackingContactShadow.scale.y = Math.min(
+          1,
+          ((size.z / size.x) * 2.5) / 15,
+        );
         dirty = true;
         refresh();
       })
@@ -1154,6 +1166,8 @@ export function mount(host, read, fail) {
     if (disposed || document.hidden) return;
     const { v, mode, motion, buildings } = read();
     if (previousMode !== mode) {
+      cameraStart.copy(camera.position);
+      transition = previousMode && motion ? now : 0;
       previousMode = mode;
       angle = 0;
       pitch = 0.19;
@@ -1165,7 +1179,7 @@ export function mount(host, read, fail) {
       since = now;
       dirty = true;
     }
-    if (dirty || current !== target) {
+    if (dirty || current !== target || transition) {
       const level = quality.level;
       if (last && now - last < 250) quality.sample(now - last);
       if (level !== quality.level) resize();
@@ -1215,6 +1229,7 @@ export function mount(host, read, fail) {
       if (!buildings)
         road._trackingSceneryPool.forEach((m) => (m.visible = false));
       model.userData.setWheelRotation?.(current);
+      for (const wheel of glassWheels) wheel.rotation.x = current / 0.5;
       if (trailer) {
         const rear = samples.find((s) => s.sLocal >= -9);
         if (rear)
@@ -1244,11 +1259,19 @@ export function mount(host, read, fail) {
             : mode === "Side"
               ? 20
               : 21) * Math.max(1, 1.28 / camera.aspect);
-      camera.position.set(
+      cameraEnd.set(
         -2 + Math.sin(theta) * radius * Math.cos(high),
         1.6 + Math.sin(high) * radius,
         Math.cos(theta) * radius * Math.cos(high),
       );
+      camera.position.copy(cameraEnd);
+      if (transition) {
+        const x = Math.min(1, (now - transition) / 520);
+        const ease = x * x * (3 - 2 * x);
+        camera.position.lerpVectors(cameraStart, cameraEnd, ease);
+        camera.position.y += Math.sin(Math.PI * x) * 7;
+        if (x >= 1) transition = 0;
+      }
       camera.lookAt(-2, 1.7, mode === "Chase" ? 9 : 0);
       for (const obj of [
         ...road._trackingPolePool,
@@ -1271,7 +1294,7 @@ export function mount(host, read, fail) {
         level,
       });
     }
-    if (current !== target) refresh();
+    if (current !== target || transition) refresh();
   }
   function refresh() {
     if (!disposed && !frame && !document.hidden)
@@ -1294,6 +1317,7 @@ export function mount(host, read, fail) {
     window.removeEventListener("pagehide", stop);
     window.removeEventListener("pageshow", refresh);
     scene.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
       o.geometry?.dispose();
       for (const m of [].concat(o.material || [])) {
         m.map?.dispose();

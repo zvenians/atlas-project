@@ -47,6 +47,7 @@ import Reports from "./Reports.vue";
 import Trips from "./Trips.vue";
 import Alerts from "./Alerts.vue";
 import Modal from "./Modal.vue";
+import Hero from "./Hero.vue";
 const icons = [
   LayoutDashboard,
   MapPinned,
@@ -222,7 +223,7 @@ function reset() {
         width="1600"
         height="960"
         fetchpriority="high"
-      />
+      /><Hero />
       <header class="row">
         <b class="logo">ATLAS</b>
         <nav class="row">
@@ -419,8 +420,11 @@ function reset() {
       <h2>{{ t(steps[tour][0]) }}</h2>
       <p>{{ steps[tour][1] }}</p>
       <div class="row">
-        <button v-if="tour" @click="guide(tour - 1)">{{ t("Back") }}</button
-        ><button class="primary" @click="guide(tour + 1)">
+        <button v-if="tour" @click="guide(tour - 1)">
+          {{ t("Back") }}</button><button
+          class="primary"
+          @click="guide(tour + 1)"
+        >
           {{ t(tour === steps.length - 1 ? "Finish" : "Next") }}</button
         ><button @click="guide(-1)">{{ t("Close") }}</button>
       </div>

@@ -236,11 +236,15 @@ function compact() {
           Shipments: active.length,
           Fleet: fleet.filter((v) => v.speed).length + '/' + fleet.length,
           'On time': rate,
-          Alerts: alerts.filter((a) => a.status !== 'RESOLVED').length,
+          Alerts:
+            page === 'Overview'
+              ? open.length
+              : alerts.filter((a) => a.status !== 'RESOLVED').length,
         }"
       >
-        <small>{{ key === "On time" ? t(key, "Tepat waktu") : t(key) }}</small
-        ><b>{{ val }}</b
+        <small>{{
+          key === "On time" ? t(key, "Tepat waktu") : t(key)
+        }}</small><b>{{ val }}</b
         ><small>{{
           key === "On time"
             ? delivered.length + " " + t("DELIVERED")
@@ -276,8 +280,10 @@ function compact() {
           {{ t("Incidents by hub", "Insiden per simpul") }} ·
           {{ alerts.length }}
         </h2>
-        <button @click="go('Alerts', hub)">{{ t("Alerts") }}</button
-        ><button :disabled="!alerts.length" @click="csv('incidents', alerts)">
+        <button @click="go('Alerts', hub)">{{ t("Alerts") }}</button><button
+          :disabled="!alerts.length"
+          @click="csv('incidents', alerts)"
+        >
           {{ t("Export") }}
         </button>
       </div>
@@ -324,9 +330,7 @@ function compact() {
       </button>
       <p>
         {{ t("Distance") }} ·
-        {{
-          (fleet.reduce((n, v) => n + v.distance, 0) / 1000).toFixed(2)
-        }}
+        {{ (fleet.reduce((n, v) => n + v.distance, 0) / 1000).toFixed(2) }}
         km　{{ t("Load") }} ·
         {{
           Math.round(

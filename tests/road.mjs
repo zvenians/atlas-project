@@ -15,7 +15,16 @@ try {
   p.setDefaultTimeout(18000);
   const btn = (name) => p.getByRole("button", { name, exact: true }).first();
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(server.resolvedUrls.local[0] + "#map");
+  await p.goto(server.resolvedUrls.local[0]);
+  await p.locator(".yard canvas[data-stats]").waitFor();
+  await p.screenshot({ path: out + "/landing-webgl.jpg", quality: 86 });
+  await p.locator("footer button").click();
+  assert.equal(await p.locator("canvas").count(), 0);
+  await p.locator("footer button").click();
+  await p.locator(".yard canvas").waitFor();
+  await p.locator(".landing .primary").click();
+  await p.locator('aside a[href="#map"]').click();
+  assert.equal(await p.locator(".yard").count(), 0);
   const shot = async (name) => {
     await p.waitForTimeout(700);
     await p.screenshot({ path: out + "/" + name + ".jpg", quality: 83 });

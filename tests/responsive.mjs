@@ -42,7 +42,7 @@ try {
         });
         p.setDefaultTimeout(12000);
         p.on("pageerror", (e) => errors.push(e.message));
-        await p.route("https://**", (r) => r.abort());
+        await p.route(/^https:/, (r) => r.abort());
         await p.goto(url, { waitUntil: "networkidle" });
         const perf = await p.evaluate(() => ({
           load: performance.getEntriesByType("navigation")[0].loadEventEnd,

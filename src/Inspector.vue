@@ -17,6 +17,7 @@ const tab = ref("Telemetry"),
   protocol = ref("Teltonika"),
   note = ref("");
 const packet = computed(() => sim.getSnapshot().fleet[s.selected]);
+const trip = computed(() => s.trips.find((t) => t.id === v.value.trip));
 const history = computed(() =>
   s.maintenance.filter((m) => m.id === v.value.id),
 );
@@ -39,8 +40,12 @@ function service() {
   <section class="panel inspector">
     <div class="row">
       <h2>{{ v.id }}</h2>
-      <strong>{{ t(state(v)) }}</strong
-      ><button v-if="!map" @click="locate(v.i)">{{ t("Map") }}</button>
+      <strong>{{ t(state(v)) }}</strong><button
+        v-if="!map"
+        @click="locate(v.i)"
+      >
+        {{ t("Map") }}
+      </button>
     </div>
     <p>{{ t(v.type) }} · {{ v.driver }} · {{ v.device }}</p>
     <p>{{ routeName(v.route) }}</p>
@@ -49,6 +54,11 @@ function service() {
       {{ (lengths[v.route] / 1000).toFixed(2) }} km · ETA
       {{ v.trip && v.signal ? time(eta(s, v)).slice(11) : "—" }}</small
     >
+    <p v-if="trip">
+      {{ t("Duration") }} · {{ Math.floor((s.now - trip.created) / 60000) }} min
+      · {{ t(trip.phase) }}<br />{{ t("Left lane", "Lajur kiri") }} ·
+      {{ v.offset }} m {{ t("Deviation") }}
+    </p>
     <div class="row tabs">
       <button
         v-for="a in ['Telemetry', 'Cargo', 'Trips', 'IoT', 'Service']"
@@ -70,8 +80,7 @@ function service() {
             Temperature: v.temp == null ? '—' : v.temp.toFixed(1) + ' °C',
           }"
         >
-          <small>{{ t(key) }}</small
-          >{{ val }}
+          <small>{{ t(key) }}</small>{{ val }}
         </div>
       </div>
       <p>
@@ -79,6 +88,10 @@ function service() {
         {{ (s.now - v.last) / 1000 }} s<br />{{ fix(v).lat.toFixed(5) }},
         {{ fix(v).lng.toFixed(5) }} · {{ fix(v).bearing }}°
       </p>
+      <small v-if="s.frames.length > 1"
+        >{{ t("Speed") }} · km/h ·
+        {{ Math.min(60, s.frames.length) * 5 }} s</small
+      >
       <svg v-if="s.frames.length > 1" viewBox="0 0 240 42" aria-label="km/h">
         <polyline
           fill="none"
@@ -92,6 +105,23 @@ function service() {
           "
         />
       </svg>
+      <template v-if="v.temp !== null && s.frames.length > 1">
+        <small>{{ t("Temperature") }} · °C</small>
+        <svg viewBox="0 0 240 42" aria-label="°C">
+          <polyline
+            fill="none"
+            stroke="#efb17c"
+            stroke-width="2"
+            :points="
+              s.frames
+                .slice(-60)
+                .map((f, i) =>
+                  [i * 4, 40 - (f.fleet[v.i].temp || 0) * 2].join(','),
+                )
+                .join(' ')
+            "
+          /></svg
+      ></template>
     </template>
     <template v-if="tab === 'Cargo'"
       ><h3>{{ v.load }} / {{ v.capacity }} kg</h3>

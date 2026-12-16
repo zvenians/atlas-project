@@ -142,6 +142,12 @@ export function seed() {
         trip: fleet[i].trip,
         status: "IN_TRANSIT",
         weight: fleet[i].load,
+        cargo:
+          fleet[i].type === "tanker"
+            ? "Liquid"
+            : fleet[i].type === "reefer"
+              ? "Cold"
+              : "General",
         created: start - 1200000,
         from: start - 1200000,
       });
@@ -156,18 +162,16 @@ export function seed() {
     }
     return s;
   });
-  const trips: Trip[] = fleet
-    .slice(0, 10)
-    .map((v, i) => ({
-      leg: 0,
-      routes: [v.route],
-      id: v.trip,
-      vehicle: v.id,
-      ids: [shipments[i].id],
-      phase: "Driving",
-      steps: [{ phase: "Driving", at: start - 1200000 }],
-      created: start - 1200000,
-    }));
+  const trips: Trip[] = fleet.slice(0, 10).map((v, i) => ({
+    leg: 0,
+    routes: [v.route],
+    id: v.trip,
+    vehicle: v.id,
+    ids: [shipments[i].id],
+    phase: "Driving",
+    steps: [{ phase: "Driving", at: start - 1200000 }],
+    created: start - 1200000,
+  }));
   return {
     version: 3,
     now: start,
@@ -543,6 +547,8 @@ export class SimulatedTelemetryProvider {
         ...fix(v),
         source: "SIM",
         ignition: !!v.speed,
+        sensor: state(v),
+        estimatedVolumeM3: v.load / (v.type === "tanker" ? 870 : 350),
       })),
     };
   }
