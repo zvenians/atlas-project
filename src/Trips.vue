@@ -11,6 +11,7 @@ import {
   requireThat,
   log,
   tick,
+  signatureHash,
   type Trip,
 } from "./domain";
 import Modal from "./Modal.vue";
@@ -87,11 +88,7 @@ async function submit() {
   busy.value = true;
   try {
     const signature = c.toDataURL();
-    const bytes = await (await fetch(signature)).arrayBuffer();
-    const hash = Array.from(
-      new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-      (x) => x.toString(16).padStart(2, "0"),
-    ).join("");
+    const hash = await signatureHash(signature);
     requireThat(x.phase === "Unloaded" && !!truck(x).signal, "Signal loss");
     deliver(s, {
       stop: x.leg,
@@ -181,12 +178,15 @@ function jump(x: Trip) {
       <button
         v-if="next[x.phase]"
         :disabled="truck(x).service"
+        :title="truck(x).service ? t('Maintenance') : undefined"
         @click="advance(s, x, next[x.phase])"
       >
         {{ t(next[x.phase]) }}
       </button>
       <button
         v-if="can && ['Pickup', 'Loaded'].includes(x.phase)"
+        :disabled="truck(x).service"
+        :title="truck(x).service ? t('Maintenance') : undefined"
         @click="advance(s, x, 'Cancel')"
       >
         {{ t("Cancel") }}

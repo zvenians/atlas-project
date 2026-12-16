@@ -9,6 +9,7 @@ const props = defineProps<{
   preview?: boolean;
   heat?: Record<string, number>;
   replay?: boolean;
+  focusIndex?: number;
 }>();
 const emit = defineEmits<{ hub: [string]; inspect: [number] }>();
 const host = ref<HTMLElement>(),
@@ -18,8 +19,9 @@ const host = ref<HTMLElement>(),
 const tracking = computed(
   () => !props.preview && !props.heat && !props.replay && mode.value !== "2D",
 );
+const selected = computed(() => props.focusIndex ?? s.selected);
 const chosen = computed(
-  () => props.fleet.find((v) => v.i === s.selected) ?? props.fleet[0],
+  () => props.fleet.find((v) => v.i === selected.value) ?? props.fleet[0],
 );
 let map: L.Map,
   base: L.TileLayer,
@@ -135,6 +137,7 @@ function paint() {
 function update() {
   leaders.clearLayers();
   const occupied: L.Point[] = [];
+  const target = tracking.value ? 28 : 44;
   const rows =
     tracking.value && chosen.value
       ? [chosen.value]
@@ -153,10 +156,10 @@ function update() {
     let point = anchor;
     for (
       let k = 1;
-      k < 100 && occupied.some((q) => q.distanceTo(point) < 33);
+      k < 100 && occupied.some((q) => q.distanceTo(point) < target + 1);
       k++
     ) {
-      const radius = 34 * Math.ceil(k / 8);
+      const radius = (target + 2) * Math.ceil(k / 8);
       point = anchor.add(
         L.point(Math.cos(k * 2.4) * radius, Math.sin(k * 2.4) * radius),
       );
@@ -174,7 +177,7 @@ function update() {
       m = L.marker(pos, {
         icon: L.divIcon({
           className: "truck",
-          iconSize: [28, 28],
+          iconSize: [target, target],
           html: "<b>" + String(v.i + 1).padStart(2, "0") + "</b>",
         }),
         title: v.id,
@@ -183,23 +186,33 @@ function update() {
       m.on("click", () => {
         if (props.preview) locate(v.i);
         else {
-          s.selected = v.i;
+          if (!props.replay) s.selected = v.i;
           emit("inspect", v.i);
         }
       });
       markers.set(v.i, m);
     }
+    if (
+      m.getIcon().options.iconSize?.toString() !== [target, target].toString()
+    ) {
+      const icon = m.getIcon();
+      icon.options.iconSize = [target, target];
+      m.setIcon(icon);
+    }
     m.setLatLng(pos);
-    m.setZIndexOffset(v.i === s.selected ? 900 : 0);
+    m.setZIndexOffset(v.i === selected.value ? 900 : 0);
     const el = m.getElement()!;
-    el.classList.toggle("chosen", v.i === s.selected);
+    el.classList.toggle("chosen", v.i === selected.value);
     el.classList.toggle(
       "fault",
       v.scenario !== "Normal" ||
         v.service ||
         (!props.replay && open.value.some((a) => a.vehicle === v.id)),
     );
-    el.setAttribute("aria-label", v.id + " " + t(state(v)));
+    el.setAttribute(
+      "aria-label",
+      v.id.slice(-2) + " · " + v.id + " " + t(state(v)),
+    );
   }
 }
 onMounted(() => {
@@ -248,18 +261,18 @@ watch(
 );
 watch(
   () => [
-    s.selected,
+    selected.value,
     ...s.layers,
     props.heat,
-    props.fleet.map((v) => v.scenario).join(),
+    props.fleet.map((v) => v.route + v.scenario).join(),
   ],
   paint,
 );
 watch(
   () => [
-    s.now,
+    props.replay ? null : s.now,
     s.lang,
-    s.selected,
+    selected.value,
     props.fleet,
     ...s.layers,
     open.value.length,
@@ -280,7 +293,12 @@ watch(
     let dead = false,
       dispose: ReturnType<typeof import("./3d/engine.js").mount> | undefined;
     const unwatch = watch(
-      () => [vehicle.value.distance, mode.value, s.playing],
+      () => [
+        vehicle.value.route,
+        vehicle.value.distance,
+        mode.value,
+        s.playing,
+      ],
       () => dispose?.refresh(),
     );
     cleanup(() => {

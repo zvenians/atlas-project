@@ -59,8 +59,35 @@ const heat = computed(() =>
     ]),
   ),
 );
+const service = computed(() =>
+  s.maintenance.filter(
+    (m) =>
+      fleet.value.some((v) => v.id === m.id) &&
+      (m.end || s.now) >= s.now - days.value * day,
+  ),
+);
+const downtime = computed(() =>
+  service.value.reduce(
+    (total, m) =>
+      total + (m.end || s.now) - Math.max(m.at, s.now - days.value * day),
+    0,
+  ),
+);
 const priority = computed(() =>
   [
+    ...s.fleet
+      .filter(
+        (v) =>
+          !v.signal &&
+          !open.value.some(
+            (a) => a.vehicle === v.id && a.metric === "Signal loss",
+          ),
+      )
+      .map((v) => ({
+        id: v.id,
+        label: t("Signal loss") + " · " + (s.now - v.last) / 1000 + " s",
+        page: "Fleet",
+      })),
     ...open.value.map((a) => ({
       id: a.id,
       label: a.vehicle + " · " + t(a.metric),
@@ -85,12 +112,28 @@ const priority = computed(() =>
       .map((a) => ({ id: a.id, label: t("READY"), page: "Dispatch" })),
   ].filter((x) => allowed.value.includes(x.page)),
 );
+function detail(a: (typeof s.audit)[number]) {
+  if (["Scenario", "Persona"].includes(a.action))
+    return a.detail
+      .split(" → ")
+      .map((x) => t(x))
+      .join(" → ");
+  if (a.action === "OPEN" || a.entity.startsWith("R-"))
+    return a.detail
+      .split(/( · | → | > )/)
+      .map((x) => t(x))
+      .join("");
+  return a.detail;
+}
 const audit = computed(() =>
   s.audit.filter(
     (a) =>
       (!actor.value || a.actor === actor.value) &&
       time(a.at).startsWith(date.value) &&
-      JSON.stringify(a).toLowerCase().includes(query.value.toLowerCase()),
+      [JSON.stringify(a), t(a.action), t(a.actor), detail(a)]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.value.toLowerCase()),
   ),
 );
 const chart = computed(() =>
@@ -103,6 +146,7 @@ const chart = computed(() =>
     }
     return {
       date: time(end).slice(0, 10),
+      untilWita: time(end),
       deliveries: count(end),
       previous: count(end - days.value * day),
     };
@@ -114,7 +158,8 @@ const max = computed(() =>
 const fleet = computed(() =>
   s.fleet.filter((v) => !hub.value || ROUTES[v.route].from === hub.value),
 );
-const frames = ref<Frame[]>(s.frames.slice());
+const replayIndex = ref(s.selected);
+const frames = ref<Frame[]>(page.value === "Replay" ? s.frames.slice() : []);
 const frame = computed(() => frames.value[index.value]);
 let timer = 0;
 function stop() {
@@ -167,7 +212,13 @@ function compact() {
     </div>
     <template v-if="frame"
       ><div class="row">
-        <select v-model="index" :aria-label="t('Time')">
+        <label
+          >{{ t("Vehicle")
+          }}<select v-model="replayIndex">
+            <option v-for="v in frame.fleet" :value="v.i">{{ v.id }}</option>
+          </select></label
+        >
+        <select @change="stop" v-model="index" :aria-label="t('Time')">
           <option v-for="(f, i) in frames" :value="i">
             {{ time(f.at) }}
           </option></select
@@ -191,13 +242,23 @@ function compact() {
         :max="frames.length - 1"
         v-model.number="index"
         @input="stop"
-        aria-label="Replay" />
+        :aria-label="t('Replay')" />
       <p>
-        {{ time(frame.at) }} · {{ frame.fleet[s.selected].id }} ·
-        {{ frame.fleet[s.selected].speed.toFixed(1) }} km/h ·
-        {{ t(state(frame.fleet[s.selected])) }}
+        {{ time(frame.at) }} · {{ frame.fleet[replayIndex].id }} ·
+        {{ frame.fleet[replayIndex].speed.toFixed(1) }} km/h ·
+        {{ t(state(frame.fleet[replayIndex])) }}
       </p>
-      <Geo replay :fleet="frame.fleet"
+
+      <p>
+        {{ t("Fuel") }} {{ frame.fleet[replayIndex].fuel.toFixed(2) }}% ·
+        {{ t("Load") }} {{ frame.fleet[replayIndex].load }} kg ·
+        {{ t("Signal") }} {{ frame.fleet[replayIndex].signal }}/4
+      </p>
+      <Geo
+        replay
+        :fleet="frame.fleet"
+        :focus-index="replayIndex"
+        @inspect="replayIndex = $event"
     /></template>
     <p v-else>
       {{ t("No data") }} ·
@@ -231,7 +292,7 @@ function compact() {
     <section class="panel">
       <article v-for="a in audit">
         <small>{{ time(a.at) }} · {{ t(a.actor) }}</small>
-        <p>{{ a.entity }} · {{ t(a.action) }} · {{ a.detail }}</p>
+        <p>{{ a.entity }} · {{ t(a.action) }} · {{ detail(a) }}</p>
       </article>
     </section></template
   >
@@ -358,6 +419,16 @@ function compact() {
           </tbody>
         </table>
       </div>
+      <h3>{{ t("Maintenance") }} · {{ service.length }}</h3>
+      <p>
+        {{ t("Completed", "Selesai") }}
+        {{ service.filter((m) => m.end).length }} / {{ service.length }} ·
+        {{ t("Downtime", "Waktu tidak beroperasi") }}
+        {{ Math.round(downtime / 1000) }} s
+      </p>
+      <button :disabled="!service.length" @click="csv('maintenance', service)">
+        {{ t("Export") }} · {{ t("Maintenance") }}
+      </button>
       <button :disabled="!fleet.length" @click="csv('fleet', fleet)">
         {{ t("Export") }} · {{ t("Telemetry") }}
       </button>
@@ -392,7 +463,8 @@ function compact() {
         <h2>{{ t("Deliveries per day", "Pengiriman selesai per hari") }}</h2>
         <small
           >{{ t("Last period in grey", "Periode sebelumnya abu-abu") }} ·
-          WITA</small
+          {{ t("24 h ending at", "24 jam hingga") }}
+          {{ time(s.now).slice(11) }} WITA</small
         >
         <div class="bars">
           <div
@@ -407,7 +479,25 @@ function compact() {
         <details>
           <summary>{{ t("Details") }}</summary>
           <p v-for="x in chart">
-            {{ x.date }} · {{ x.deliveries }} / {{ x.previous }}
+            <button
+              v-if="allowed.includes('Shipments')"
+              :disabled="!x.deliveries"
+              @click="
+                drill(
+                  'Shipments',
+                  orders.filter(
+                    (a) =>
+                      time(a.delivered) <= x.untilWita &&
+                      time(a.delivered + day) > x.untilWita,
+                  ),
+                  x.date,
+                )
+              "
+            >
+              {{ x.date }} · {{ x.deliveries }} / {{ x.previous }}</button
+            ><span v-else
+              >{{ x.date }} · {{ x.deliveries }} / {{ x.previous }}</span
+            >
           </p>
         </details>
         <button v-if="page === 'Analytics'" @click="csv('deliveries', chart)">

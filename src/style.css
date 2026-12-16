@@ -564,13 +564,16 @@ tr:hover td {
   bottom: 26px;
   right: auto;
   left: 54px;
-  min-height: 34px;
+  min-height: 44px;
   font-size: 12px;
 }
 .sim3 {
   left: 10px;
   right: auto;
 }
+.leaflet-container .truck {display:grid;place-items:center}
+.leaflet-container .leaflet-control-zoom a {width:44px;height:44px;line-height:44px}
+summary {min-height:44px; padding-block:12px}
 .truck b {
   display: grid;
   place-items: center;
@@ -584,7 +587,7 @@ tr:hover td {
   box-shadow: 0 2px 5px #0006;
 }
 .truck.chosen b {
-  background: #ba7738;
+  background: #97521e;
   border-color: white;
   transform: scale(1.2);
 }

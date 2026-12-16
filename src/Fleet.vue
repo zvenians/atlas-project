@@ -8,6 +8,9 @@ const geo = ref<{ fit: (which?: string) => void }>(),
   type = ref(""),
   status = ref(""),
   hub = ref(""),
+  signal = ref(""),
+  minimum = ref<number | string>(""),
+  sort = ref("id"),
   layers = ref(false),
   panel = ref(page.value === "Fleet"),
   wide = ref(false);
@@ -35,16 +38,40 @@ function toggleSheet(e: MouseEvent) {
   dragged = false;
 }
 const rows = computed(() =>
-  s.fleet.filter(
-    (v) =>
-      (!type.value || v.type === type.value) &&
-      (!status.value || status.value === state(v)) &&
-      (!hub.value || ROUTES[v.route].from === hub.value) &&
-      [v.id, v.driver, v.device, v.type, t(v.type), ROUTES[v.route].name]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.value.toLowerCase()),
-  ),
+  s.fleet
+    .filter(
+      (v) =>
+        (!signal.value ||
+          (signal.value === "offline"
+            ? !v.signal
+            : signal.value === "weak"
+              ? v.signal > 0 && v.signal <= 2
+              : v.signal > 2)) &&
+        v.capacity >= Number(minimum.value) &&
+        (!type.value || v.type === type.value) &&
+        (!status.value || status.value === state(v)) &&
+        (!hub.value || ROUTES[v.route].from === hub.value) &&
+        [v.id, v.driver, v.device, v.type, t(v.type), ROUTES[v.route].name]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.value.toLowerCase()),
+    )
+    .sort((a, b) => {
+      switch (sort.value) {
+        case "capacity":
+          return b.capacity - a.capacity;
+        case "signal":
+          return a.signal - b.signal;
+        case "class":
+          return t(a.type).localeCompare(t(b.type));
+        case "hub":
+          return ROUTES[a.route].from.localeCompare(ROUTES[b.route].from);
+        case "status":
+          return t(state(a)).localeCompare(t(state(b)));
+        default:
+          return a.i - b.i;
+      }
+    }),
 );
 watch(rows, (list) => {
   if (list.length && !list.includes(vehicle.value)) s.selected = list[0].i;
@@ -93,6 +120,33 @@ function select(i: number) {
         <option value="">{{ t("Origin") }}</option>
         <option v-for="(h, k) in HUBS" :value="k">{{ h.name }}</option>
       </select>
+      <template v-if="page === 'Fleet'">
+        <select v-model="signal" :aria-label="t('Signal')">
+          <option value="">{{ t("Signal") }}</option>
+          <option value="offline">{{ t("Signal loss") }}</option>
+          <option value="weak">{{ t("Weak", "Lemah") }} · 1–2</option>
+          <option value="good">{{ t("Good", "Baik") }} · 3–4</option>
+        </select>
+        <input
+          type="number"
+          min="0"
+          max="24000"
+          v-model="minimum"
+          :placeholder="t('Min capacity (kg)', 'Kapasitas min (kg)')"
+          :aria-label="t('Min capacity (kg)', 'Kapasitas min (kg)')"
+        />
+        <label
+          >{{ t("Sort by", "Urutkan")
+          }}<select v-model="sort">
+            <option value="id">ID</option>
+            <option value="capacity">{{ t("Capacity") }} ↓</option>
+            <option value="signal">{{ t("Signal") }} ↑</option>
+            <option value="class">{{ t("Class") }}</option>
+            <option value="hub">{{ t("Origin") }}</option>
+            <option value="status">{{ t("Status") }}</option>
+          </select></label
+        >
+      </template>
       <template v-if="page === 'Map'"
         ><button @click="layers = !layers" :aria-expanded="layers">
           {{ t("Layers") }}</button
@@ -102,7 +156,7 @@ function select(i: number) {
       >
     </div>
     <div class="row panel" v-if="layers">
-      <select aria-label="Basemap" v-model="s.base">
+      <select :aria-label="t('Basemap', 'Peta dasar')" v-model="s.base">
         <option v-for="x in ['Street', 'Satellite']" :value="x">
           {{ t(x) }}
         </option></select
@@ -178,7 +232,10 @@ function select(i: number) {
           :aria-pressed="s.selected === v.i"
           @click="select(v.i)"
         >
-          <b>{{ v.id }}</b><span>{{ t(v.type) }}</span
+          <b>{{ v.id }}</b><span
+            >{{ t(v.type) }} · {{ v.capacity }} kg<br /><small
+              >{{ t("Signal") }} {{ v.signal }}/4</small
+            ></span
           ><span>{{ v.speed.toFixed(0) }} km/h</span
           ><strong>{{ t(state(v)) }}</strong
           ><span v-if="open.some((a) => a.vehicle === v.id)" class="alert"

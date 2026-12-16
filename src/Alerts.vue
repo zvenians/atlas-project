@@ -160,6 +160,11 @@ function incident(a: Incident) {
         >
           {{ a.trip }}</button
         ><button
+          v-for="id in s.trips.find((trip) => trip.id === a.trip)?.ids"
+          @click="go('Shipments', id)"
+        >
+          {{ id }}</button
+        ><button
           class="primary"
           v-if="can && a.status !== 'RESOLVED'"
           @click="

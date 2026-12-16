@@ -106,7 +106,7 @@ try {
   await p.locator(".clock select").selectOption({ label: "4×" });
   await p.locator(".inspector button").filter({ hasText: "Alerts" }).waitFor();
   await p.locator(".inspector select").last().selectOption("Normal");
-  await click("Alerts", p.locator("header"));
+  await click(/^Alerts [1-9]\d*$/, p.locator("header"));
   await click(/Deviation/, d);
   await choose("Severity", "Warning");
   await choose("Status", "OPEN");

@@ -41,7 +41,7 @@ import {
   locate,
   save,
 } from "./store";
-import { time, log, requireThat } from "./domain";
+import { time, log, requireThat, signatureHash, type Store } from "./domain";
 import Orders from "./Orders.vue";
 import Fleet from "./Fleet.vue";
 import Reports from "./Reports.vue";
@@ -198,13 +198,27 @@ async function upload(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0];
   if (!f) return;
   requireThat(f.size < 16000000, "16 MB");
-  backup.value = await f.text();
+  (e.target as HTMLInputElement).value = "";
+  requireThat(/\.json$/i.test(f.name), "Invalid backup");
+  const text = await f.text();
+  try {
+    const data: Store = JSON.parse(text);
+    for (const proof of [...data.queue, ...data.proofs])
+      requireThat((await signatureHash(proof.signature)) === proof.hash);
+  } catch {
+    throw Error("Invalid backup");
+  }
+  backup.value = text;
   dialog.value = "Import";
 }
 function reset() {
   requireThat(s.role === "Tenant Admin");
   if (dialog.value === "Import") {
-    restore(JSON.parse(backup.value));
+    try {
+      restore(JSON.parse(backup.value));
+    } catch {
+      throw Error("Invalid backup");
+    }
     log(s, "Import", "ATLAS");
   } else {
     sim.reset();
@@ -311,10 +325,10 @@ function reset() {
           </button>
           <button
             v-if="allowed.includes('Alerts')"
-            :aria-label="t('Alerts')"
+            :aria-label="t('Alerts') + ' ' + open.length"
             @click="dialog = 'Alerts'"
           >
-            <Bell /> {{ open.length }}
+            <Bell /><span aria-hidden="true">{{ open.length }}</span>
           </button>
           <button @click="language">
             {{ s.lang === "ID" ? "EN" : "ID" }}</button><button

@@ -96,6 +96,20 @@ export function shipment(now: number, route = 0, id = uid("S")) {
   };
 }
 export type Shipment = ReturnType<typeof shipment>;
+export async function signatureHash(signature: string) {
+  requireThat(
+    signature.startsWith("data:image/png;base64,iVBORw0KGgo"),
+    "Invalid backup",
+  );
+  const bytes = Uint8Array.from(
+    atob(signature.slice(signature.indexOf(",") + 1)),
+    (c) => c.charCodeAt(0),
+  );
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (x) =>
+    x.toString(16).padStart(2, "0"),
+  ).join("");
+}
 export type Proof = {
   stop: number;
   trip: string;
@@ -232,6 +246,8 @@ export const own = (s: Store, t: Trip) =>
 export function requireThat(ok: unknown, msg = "Conflict") {
   if (!ok) throw Error(msg);
 }
+export const validTime = (n: number) =>
+  Number.isSafeInteger(n) && n >= 0 && n < 253402214400000;
 export function validate(s: Store, a: Shipment) {
   requireThat(
     a.client.trim() &&
@@ -240,6 +256,8 @@ export function validate(s: Store, a: Shipment) {
       a.weight <= 24000 &&
       ROUTES[a.route] &&
       Number.isInteger(a.route) &&
+      validTime(a.from) &&
+      validTime(a.until) &&
       a.from < a.until &&
       a.until > s.now,
     "Invalid shipment",

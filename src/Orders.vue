@@ -149,6 +149,7 @@ async function load(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0];
   if (!f) return;
   requireThat(f.size <= 262144 && /\.csv$/i.test(f.name), "CSV ≤ 256 KB");
+  (e.target as HTMLInputElement).value = "";
   rows.value = preview(s, await f.text());
 }
 function merge() {
@@ -420,7 +421,12 @@ if (query.value === "+" && can.value) {
       <p>CSV · DRAFT · ≤ 256 KB · ≤ 1,000</p>
       <input aria-label="CSV" type="file" accept=".csv" @change="load" />
       <p v-for="x in rows">
-        {{ x.line }} · {{ x.a.id }} · {{ t(x.reason || "DRAFT") }}
+        {{ x.line }} · {{ x.a.id }} ·
+        {{
+          x.reason === "ID"
+            ? t("Invalid or duplicate ID", "ID tidak valid atau duplikat")
+            : t(x.reason || "DRAFT")
+        }}
       </p>
       <button :disabled="!rows.some((x) => !x.reason)" @click="merge">
         {{ t("Merge valid rows", "Gabungkan baris valid") }}

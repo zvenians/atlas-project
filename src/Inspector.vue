@@ -85,6 +85,12 @@ function service() {
         </div>
       </div>
       <p>
+        {{ t("Mileage", "Odometer") }} · {{ v.mileage.toFixed(2) }} km<br />{{
+          t("Ignition", "Kontak")
+        }}
+        · {{ packet.ignition ? t("On", "Aktif") : t("Off", "Mati") }}
+      </p>
+      <p>
         GPS · {{ time(v.last).slice(11) }} ·
         {{ (s.now - v.last) / 1000 }} s<br />{{ fix(v).lat.toFixed(5) }},
         {{ fix(v).lng.toFixed(5) }} · {{ fix(v).bearing }}°
@@ -134,6 +140,7 @@ function service() {
       </div>
       <p>
         {{ t("Estimated occupancy", "Estimasi keterisian") }} ·
+        {{ packet.estimatedVolumeM3.toFixed(1) }} m³ ·
         {{ v.temp === null ? t(v.type) : v.temp.toFixed(1) + " °C" }}
       </p></template
     >
@@ -155,7 +162,7 @@ function service() {
       </p></template
     >
     <template v-if="tab === 'IoT'"
-      ><select aria-label="Protocol" v-model="protocol">
+      ><select :aria-label="t('Protocol', 'Protokol')" v-model="protocol">
         <option v-for="a in ['Teltonika', 'Meitrack', 'Queclink']">
           {{ a }}
         </option>

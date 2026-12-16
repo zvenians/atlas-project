@@ -24,6 +24,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install chromium firefox
       - run: npm run e2e
+      - run: node tests/access.mjs
+      - run: node tests/continuity.mjs
       - run: node tests/touch.mjs
       - run: node tests/controls.mjs
       - run: node tests/interactions.mjs

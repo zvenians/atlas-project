@@ -8,6 +8,10 @@ import {
   requireThat,
   log,
   classes,
+  metrics,
+  validTime,
+  lengths,
+  scenarios,
   ROUTES,
   type Store,
 } from "./domain";
@@ -106,6 +110,7 @@ export function download(
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 export function restore(data: Store) {
+  const template = seed();
   // Backfill the additional persisted diagnostic on earlier v3 snapshots.
   if (data.version === 3 && data.outboxError === undefined)
     data.outboxError = "";
@@ -117,17 +122,17 @@ export function restore(data: Store) {
       data.fleet.every(
         (v, i) =>
           v.i === i &&
-          v.id === seed().fleet[i].id &&
+          v.id === template.fleet[i].id &&
           classes.includes(v.type) &&
           ROUTES[v.route] &&
           Number.isFinite(v.distance),
       ) &&
       data.fleet[data.selected] &&
       Number.isFinite(data.now) &&
-      Object.keys(seed()).every((k) =>
-        Array.isArray(seed()[k as keyof Store])
+      Object.keys(template).every((k) =>
+        Array.isArray(template[k as keyof Store])
           ? Array.isArray(data[k as keyof Store])
-          : typeof data[k as keyof Store] === typeof seed()[k as keyof Store],
+          : typeof data[k as keyof Store] === typeof template[k as keyof Store],
       ) &&
       data.shipments.every(
         (x) =>
@@ -182,7 +187,120 @@ export function restore(data: Store) {
       ),
     "Invalid backup",
   );
-  for (const k of Object.keys(seed())) Reflect.set(s, k, Reflect.get(data, k));
+  const unique = (rows: { id: string }[]) =>
+    rows.every((x) => typeof x.id === "string" && x.id.trim()) &&
+    new Set(rows.map((x) => x.id)).size === rows.length;
+  const vehicles = new Set(data.fleet.map((v) => v.id));
+  const trips = new Map(data.trips.map((x) => [x.id, x]));
+  const phases = [
+    "Pickup",
+    "Loaded",
+    "Driving",
+    "Arrived",
+    "Unloaded",
+    "DELIVERED",
+    "Cancel",
+  ];
+  const validVehicle = (v: Store["fleet"][number], i: number) => {
+    const initial = template.fleet[i];
+    return (
+      v.id === initial.id &&
+      v.device === initial.device &&
+      v.type === initial.type &&
+      v.capacity === initial.capacity &&
+      scenarios.includes(v.scenario) &&
+      Number.isInteger(v.route) &&
+      v.distance >= 0 &&
+      v.distance <= lengths[v.route] &&
+      [v.speed, v.battery, v.load, v.mileage, v.offset, v.fuel, v.signal].every(
+        Number.isFinite,
+      ) &&
+      v.load >= 0 &&
+      v.load <= v.capacity &&
+      (v.type === "reefer" ? Number.isFinite(v.temp) : v.temp === null) &&
+      validTime(v.last) &&
+      v.last <= data.now
+    );
+  };
+  const proofs = [...data.proofs, ...data.queue];
+  requireThat(
+    validTime(data.now) &&
+      ["ID", "EN"].includes(data.lang) &&
+      ["Street", "Satellite"].includes(data.base) &&
+      [data.trips, data.rules, data.incidents].every(unique) &&
+      data.fleet.every(validVehicle) &&
+      data.shipments.every(
+        (x) =>
+          [
+            "DRAFT",
+            "READY",
+            "ASSIGNED",
+            "IN_TRANSIT",
+            "CANCELLED",
+            "DELIVERED",
+          ].includes(x.status) &&
+          ["Cold", "Liquid", "General"].includes(x.cargo) &&
+          Number.isFinite(x.weight) &&
+          x.weight <= 24000 &&
+          [x.from, x.until, x.created, x.delivered].every(validTime) &&
+          x.from < x.until &&
+          (!x.trip || trips.get(x.trip)?.ids.includes(x.id)),
+      ) &&
+      data.trips.every(
+        (x) =>
+          phases.includes(x.phase) &&
+          validTime(x.created) &&
+          x.steps.every((y) => validTime(y.at) && phases.includes(y.phase)) &&
+          (["Cancel", "DELIVERED"].includes(x.phase) ||
+            data.fleet.some(
+              (v) => v.trip === x.id && v.route === x.routes[x.leg],
+            )),
+      ) &&
+      data.rules.every(
+        (r) =>
+          metrics.includes(r.metric) &&
+          Number.isFinite(r.limit) &&
+          r.limit >= 0,
+      ) &&
+      data.incidents.every(
+        (x) =>
+          vehicles.has(x.vehicle) &&
+          (!x.trip || trips.has(x.trip)) &&
+          validTime(x.at) &&
+          validTime(x.last) &&
+          ["OPEN", "ACKNOWLEDGED", "RESOLVED"].includes(x.status),
+      ) &&
+      data.audit.every(
+        (x) =>
+          validTime(x.at) &&
+          [x.actor, x.action, x.entity, x.detail].every(
+            (a) => typeof a === "string",
+          ),
+      ) &&
+      data.maintenance.every(
+        (x) => vehicles.has(x.id) && validTime(x.at) && validTime(x.end),
+      ) &&
+      data.fleet.every(
+        (v) =>
+          v.service === data.maintenance.some((m) => m.id === v.id && !m.end),
+      ) &&
+      data.frames.length <= 240 &&
+      data.frames.every(
+        (x) => validTime(x.at) && x.fleet.every(validVehicle),
+      ) &&
+      new Set(proofs.map((p) => p.trip + "/" + p.stop)).size ===
+        proofs.length &&
+      proofs.every(
+        (p) =>
+          validTime(p.at) &&
+          Number.isInteger(p.stop) &&
+          trips.get(p.trip)?.routes[p.stop] !== undefined &&
+          /^[a-f0-9]{64}$/.test(p.hash),
+      ),
+    "Invalid backup",
+  );
+  for (const k of Object.keys(template))
+    Reflect.set(s, k, Reflect.get(data, k));
 }
 const key = "atlas-v3";
 const journal = key + "-pending";
@@ -306,8 +424,16 @@ export function action(name: string, id: string, detail = "") {
 export function fail(e: unknown) {
   error.value = e instanceof Error ? e.message : String(e);
 }
+const diagnostics: Record<string, string> = {
+  CSV: "Invalid CSV format or size",
+  "e-POD": "Enter recipient and signature",
+};
 export function t(en: string, id?: string) {
-  return s.lang === "EN" ? en : id || dict[en] || en;
+  return s.lang === "EN"
+    ? Object.hasOwn(diagnostics, en)
+      ? diagnostics[en]
+      : en
+    : id || (Object.hasOwn(dict, en) ? dict[en] : en);
 }
 const dict: Record<string, string> = {
   "Another tab saved changes. Reload.":
@@ -325,6 +451,10 @@ const dict: Record<string, string> = {
   Audit: "Audit",
   Settings: "Pengaturan",
   Guest: "Tamu",
+  "Tenant Admin": "Admin organisasi",
+
+  CSV: "Format atau ukuran CSV tidak valid",
+  "e-POD": "Isi nama penerima dan tanda tangan",
   Dispatcher: "Koordinator",
   Driver: "Pengemudi",
   Customer: "Pelanggan",
