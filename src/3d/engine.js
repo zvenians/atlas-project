@@ -5,7 +5,7 @@ import {
   VEHICLE_TYPES,
   loadHeroGLBTruck,
 } from "./vehicles.js";
-import { getRouteWindow, ROUTES } from "./routes.js";
+import { trailerYaw, getRouteWindow, ROUTES } from "./routes.js";
 import { createAdaptiveQualityController } from "./quality.js";
 const _engineTextureCache = new Map();
 
@@ -1093,6 +1093,7 @@ export function mount(host, read, fail) {
     dirty = true,
     frame = 0,
     last = 0,
+    route = v.route,
     current = v.distance,
     origin = current,
     target = current,
@@ -1173,6 +1174,12 @@ export function mount(host, read, fail) {
       pitch = 0.19;
       dirty = true;
     }
+    if (route !== v.route) {
+      // A connected leg starts at the shared hub. Never interpolate the old odometer on a new road.
+      route = v.route;
+      current = target = origin = v.distance;
+      dirty = true;
+    }
     if (target !== v.distance) {
       origin = current;
       target = v.distance;
@@ -1230,15 +1237,7 @@ export function mount(host, read, fail) {
         road._trackingSceneryPool.forEach((m) => (m.visible = false));
       model.userData.setWheelRotation?.(current);
       for (const wheel of glassWheels) wheel.rotation.x = current / 0.5;
-      if (trailer) {
-        const rear = samples.find((s) => s.sLocal >= -9);
-        if (rear)
-          trailer.rotation.y = T.MathUtils.clamp(
-            Math.atan2(-rear.x, Math.max(1, -rear.z)),
-            -0.35,
-            0.35,
-          );
-      }
+      if (trailer) trailer.rotation.y = trailerYaw(samples, trailer.position.z);
       // Hide objects that would intersect the line of sight in close road cameras.
       const theta =
         angle +

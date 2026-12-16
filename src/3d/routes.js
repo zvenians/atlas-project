@@ -524,3 +524,15 @@ export function hubsToGeoJSON() {
 }
 
 
+
+// Estimate the axle path in the truck's local frame. Interpolate the two
+// stations around the bogie so crossing a ribbon vertex cannot snap the hitch.
+export function trailerYaw(samples, hitchZ, axleZ = -5.448) {
+  const i = samples.findIndex(p => p.sLocal >= axleZ);
+  if (i <= 0) return 0;
+  const a = samples[i - 1], b = samples[i];
+  const u = (axleZ - a.sLocal) / (b.sLocal - a.sLocal);
+  const x = a.x + (b.x - a.x) * u;
+  const z = a.z + (b.z - a.z) * u;
+  return Math.max(-0.35, Math.min(0.35, Math.atan2(-x, hitchZ - z)));
+}

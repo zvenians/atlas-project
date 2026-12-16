@@ -1215,8 +1215,7 @@ function createContainerSemiTruck(THREE, spec, index) {
     metalness: 0.15,
   });
 
-  // Overall Rig Dimensions: 14.8m Length, 2.50m Width, 4.05m Height
-  // Rig is centered: Front bumper at z = +7.4, Rear doors at z = -7.4
+  // Metric chassis coordinates. Rear doors at z = -7.4.
 
   // --- 1. SKELETAL SEMI-TRAILER CHASSIS & 40FT CONTAINER ---
   const contL = 12.20; // 40-foot ISO length
@@ -1336,13 +1335,18 @@ function createContainerSemiTruck(THREE, spec, index) {
     trailerGroup.add(stripe);
   }
 
-  trailerGroup.name = 'articulated'; group.add(trailerGroup);
+  const hitch = new THREE.Group();
+  hitch.name = 'articulated';
+  hitch.position.z = 3.65;
+  trailerGroup.position.z -= hitch.position.z;
+  hitch.add(trailerGroup);
+  group.add(hitch);
 
   // --- 2. 6x4 HEAVY COMMERCIAL TRACTOR UNIT (CAB-OVER-ENGINE) ---
   const cabW = 2.48;
   const cabH = 2.45;
   const cabD = 2.30;
-  const cabZ = 5.65; // Front of tractor reaches z = +6.80, bumper at +7.40
+  const cabZ = 6.65; // Leave space behind the cab for the inside corner on turns.
 
   const cabGroup = new THREE.Group();
   cabGroup.position.set(0, 0, cabZ);
@@ -1474,7 +1478,7 @@ function createContainerSemiTruck(THREE, spec, index) {
   // Fifth Wheel Kingpin Turntable Coupler
   const fifthGeo = new THREE.CylinderGeometry(0.50, 0.54, 0.16, 16);
   const fifthWheel = new THREE.Mesh(fifthGeo, darkSteelMat);
-  fifthWheel.position.set(0, 0.88, -1.25);
+  fifthWheel.position.set(0, 0.88, hitch.position.z - cabZ);
   cabGroup.add(fifthWheel);
 
   // Susie Coiled Pneumatic Air Brake Lines (Red Emergency, Blue Service)
@@ -1523,8 +1527,8 @@ function createContainerSemiTruck(THREE, spec, index) {
   // 6 Axles: Steer (single) + Tractor Drive 1 & 2 (dual) + Trailer Tri-Axle 1, 2, 3 (dual)
   const axleList = [
     { z: cabZ + 0.55, isDual: false }, // Front Steer Axle (single tires)
-    { z: cabZ - 0.95, isDual: true },  // Tractor Drive Axle 1 (dual tires)
-    { z: cabZ - 2.25, isDual: true },  // Tractor Drive Axle 2 (dual tires)
+    { z: hitch.position.z + 0.65, isDual: true },  // Tractor Drive Axle 1 (dual tires)
+    { z: hitch.position.z - 0.65, isDual: true },  // Tractor Drive Axle 2 (dual tires)
     { z: contZ - contL * 0.24, isDual: true }, // Trailer Tri-Axle 1 (dual tires)
     { z: contZ - contL * 0.34, isDual: true }, // Trailer Tri-Axle 2 (dual tires)
     { z: contZ - contL * 0.44, isDual: true }, // Trailer Tri-Axle 3 (dual tires)
@@ -1546,6 +1550,13 @@ function createContainerSemiTruck(THREE, spec, index) {
         group.add(innerWheel);
         wheelsList.push(innerWheel);
       }
+    }
+  }
+
+  for (const wheel of wheelsList) {
+    if (wheel.position.z < 0) {
+      wheel.position.z -= hitch.position.z;
+      hitch.add(wheel);
     }
   }
 
