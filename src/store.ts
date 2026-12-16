@@ -175,6 +175,22 @@ export function restore(data: Store) {
   for (const k of Object.keys(seed())) Reflect.set(s, k, Reflect.get(data, k));
 }
 const key = "atlas-v3";
+const journal = key + "-pending";
+let inFlight = 0;
+let committed = 0;
+// A page can disappear between an action and the completion of its IDB transaction.
+// Keep a tab-local recovery copy only when leaving during that interval.
+function checkpoint() {
+  if (blocked || (!inFlight && !pending)) return;
+  try {
+    sessionStorage.setItem(
+      journal,
+      JSON.stringify({ base: committed, latest: revision, data: toRaw(s) }),
+    );
+  } catch {
+    warning.value = "Temporary session";
+  }
+}
 let pending = false,
   blocked = false,
   revision = 0;
@@ -183,6 +199,8 @@ export async function save() {
   pending = true;
   queueMicrotask(async () => {
     pending = false;
+    inFlight++;
+    let written = 0;
     try {
       await update<Store & { revision?: number }>(key, (previous) => {
         if ((previous?.revision || 0) !== revision) {
@@ -190,10 +208,14 @@ export async function save() {
           warning.value = "Another tab saved changes. Reload.";
           return previous!;
         }
-        return { ...toRaw(s), revision: ++revision };
+        written = ++revision;
+        return { ...toRaw(s), revision: written };
       });
+      if (written) committed = written;
     } catch {
       warning.value = "Temporary session";
+    } finally {
+      inFlight--;
     }
   });
 }
@@ -201,8 +223,21 @@ export async function boot() {
   try {
     const data = await get<Store & { revision?: number }>(key);
     if (data) {
-      revision = data.revision || 0;
+      committed = revision = data.revision || 0;
       restore(data);
+    }
+    const interrupted = sessionStorage.getItem(journal);
+    if (interrupted) {
+      const entry = JSON.parse(interrupted);
+      if (revision >= entry.base && revision <= entry.latest) {
+        restore(entry.data);
+        await update<Store & { revision?: number }>(key, (old) => {
+          if ((old?.revision || 0) !== revision) throw Error("Conflict");
+          return { ...toRaw(s), revision: ++revision };
+        });
+        committed = revision;
+      }
+      sessionStorage.removeItem(journal);
     }
   } catch {
     warning.value = "Temporary session";
@@ -247,7 +282,10 @@ export async function boot() {
   }
   document.addEventListener("visibilitychange", run);
   window.addEventListener("pageshow", run);
-  window.addEventListener("pagehide", () => clearInterval(interval));
+  window.addEventListener("pagehide", () => {
+    checkpoint();
+    clearInterval(interval);
+  });
   run();
 }
 export function action(name: string, id: string, detail = "") {

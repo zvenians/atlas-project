@@ -917,8 +917,8 @@ article {
     display: none;
   }
   .sheet {
-    position: sticky;
-    bottom: env(safe-area-inset-bottom);
+    position: relative;
+    margin-bottom:env(safe-area-inset-bottom);
     z-index: 8;
     background: var(--panel);
     border-radius: 12px;

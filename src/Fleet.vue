@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent, watch } from "vue";
+import { ref, computed, defineAsyncComponent, watch, onUnmounted } from "vue";
 import { s, t, query, page, mode, vehicle, open } from "./store";
 import { classes, state, HUBS, ROUTES, scenarios } from "./domain";
 import Inspector from "./Inspector.vue";
@@ -11,8 +11,14 @@ const geo = ref<{ fit: (which?: string) => void }>(),
   layers = ref(false),
   panel = ref(page.value === "Fleet"),
   wide = ref(false);
-const filters = ref(!matchMedia("(max-width:680px)").matches),
+const mobile = matchMedia("(max-width:680px)");
+const filters = ref(page.value === "Fleet" || !mobile.matches),
   expanded = ref(false);
+function resizeFilters() {
+  filters.value = page.value === "Fleet" || !mobile.matches;
+}
+mobile.addEventListener("change", resizeFilters);
+onUnmounted(() => mobile.removeEventListener("change", resizeFilters));
 let y = 0;
 const rows = computed(() =>
   s.fleet.filter(
@@ -131,8 +137,9 @@ function select(i: number) {
         <Geo ref="geo" :fleet="rows" @inspect="panel = true" />
         <div class="row tabs">
           <button @click="panel = !panel">
-            {{ panel ? t("Close") : vehicle.id + " · " + t("Details") }}</button
-          ><template v-if="mode === '2D'"
+            {{
+              panel ? t("Close") : vehicle.id + " · " + t("Details")
+            }}</button><template v-if="mode === '2D'"
             ><button
               v-for="(x, k) in {
                 fleet: 'Fleet',
@@ -157,8 +164,7 @@ function select(i: number) {
           :aria-pressed="s.selected === v.i"
           @click="select(v.i)"
         >
-          <b>{{ v.id }}</b
-          ><span>{{ t(v.type) }}</span
+          <b>{{ v.id }}</b><span>{{ t(v.type) }}</span
           ><span>{{ v.speed.toFixed(0) }} km/h</span
           ><strong>{{ t(state(v)) }}</strong
           ><span v-if="open.some((a) => a.vehicle === v.id)" class="alert"

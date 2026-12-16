@@ -70,6 +70,7 @@ try {
   });
   stats.push(sample);
   await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator(".geo").scrollIntoViewIfNeeded();
   await shot("road-mobile");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await canvas.evaluate((c) =>
