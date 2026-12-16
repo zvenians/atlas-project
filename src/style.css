@@ -697,6 +697,24 @@ dialog > button:not(.close) {
   padding: 12px;
   z-index: 1400;
 }
+.notices {
+  position:fixed;
+  inset:auto auto calc(12px + env(safe-area-inset-bottom)) 12px;
+  max-width:calc(100vw - 24px);
+  pointer-events:none;
+  display:grid;
+  gap:4px;
+  z-index:910;
+}
+.notices span {
+  background:#142b30;
+  border:1px solid #40bfa9;
+  color:#e8edf0;
+  padding:9px 12px;
+  border-radius:6px;
+  overflow-wrap:anywhere;
+  font-size:13px;
+}
 dialog [role="alert"] {
   position: static;
 }

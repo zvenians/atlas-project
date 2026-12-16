@@ -31,8 +31,8 @@ const nav = async (x) => {
 async function download(name) {
   const waiting = p.waitForEvent("download");
   await click(name);
-  const file=await waiting;
-  const path=out+"/"+file.suggestedFilename();
+  const file = await waiting;
+  const path = out + "/" + file.suggestedFilename();
   await file.saveAs(path);
   return path;
 }
@@ -154,8 +154,8 @@ try {
   await click("Konfirmasi", d);
   await p.waitForURL("**/#overview");
   await nav("settings");
-  assert.equal(await p.getByLabel("Compact").isChecked(),true);
-  assert.equal(await p.getByLabel("Quality 3D").inputValue(),"0.75");
+  assert.equal(await p.getByLabel("Compact").isChecked(), true);
+  assert.equal(await p.getByLabel("Quality 3D").inputValue(), "0.75");
   await choose("Persona", "Guest");
   assert.equal(await p.locator("aside nav a").count(), 3);
   await nav("settings");

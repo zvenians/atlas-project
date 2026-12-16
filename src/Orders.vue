@@ -18,6 +18,7 @@ import {
   time,
   shipment,
   validate,
+  validTime,
   requireThat,
   commit,
   rank,
@@ -191,6 +192,11 @@ if (query.value === "+" && can.value) {
         :disabled="
           !picked.length || picked.some((a) => a.status !== 'DRAFT' || a.hold)
         "
+        :title="
+          !picked.length
+            ? t('Select a draft first', 'Pilih draf terlebih dahulu')
+            : undefined
+        "
         @click="change('READY')"
       >
         {{ t("Mark ready", "Tandai siap") }} ({{ ids.length }})
@@ -301,6 +307,14 @@ if (query.value === "+" && can.value) {
     <button
       class="primary"
       :disabled="!ids.length"
+      :title="
+        !ids.length
+          ? t(
+              'Select ready shipments first',
+              'Pilih kiriman siap terlebih dahulu',
+            )
+          : undefined
+      "
       @click="
         chosen = candidates.find((c) => !c.reason)?.v.id || '';
         modal = 'Dispatch';
@@ -350,7 +364,9 @@ if (query.value === "+" && can.value) {
         {{ key === "from" ? t("Start") : t("Finish") }} WITA<input
           type="datetime-local"
           step="1"
-          :value="time(draft[key]).replace(' ', 'T')"
+          :value="
+            validTime(draft[key]) ? time(draft[key]).replace(' ', 'T') : ''
+          "
           @change="draft[key] = stamp($event)"
           required
       /></label>
@@ -428,7 +444,13 @@ if (query.value === "+" && can.value) {
             : t(x.reason || "DRAFT")
         }}
       </p>
-      <button :disabled="!rows.some((x) => !x.reason)" @click="merge">
+      <button
+        :title="
+          t('Select a CSV with valid rows', 'Pilih CSV dengan baris valid')
+        "
+        :disabled="!rows.some((x) => !x.reason)"
+        @click="merge"
+      >
         {{ t("Merge valid rows", "Gabungkan baris valid") }}
       </button></template
     >
@@ -444,7 +466,9 @@ if (query.value === "+" && can.value) {
       </p>
       <button
         class="primary"
-        :disabled="!chosen"
+        :disabled="
+          !chosen || !!candidates.find((c) => c.v.id === chosen)?.reason
+        "
         @click="
           commit(s, ids, chosen);
           modal = '';

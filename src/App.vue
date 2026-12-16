@@ -49,6 +49,31 @@ import Trips from "./Trips.vue";
 import Alerts from "./Alerts.vue";
 import Modal from "./Modal.vue";
 import Hero from "./Hero.vue";
+// Transient summaries follow recorded operator actions only. Background ticks and
+// automatic alerts must not obscure map controls or flood assistive technology.
+const notices = ref<{ action: string; entity: string }[]>([]);
+let dismiss = 0;
+watch(
+  () => s.audit[0],
+  (event) => {
+    if (
+      !event ||
+      event.actor === "Simulator" ||
+      ["Pause", "Play", "Step", "Scenario", "Persona", "Reset"].includes(
+        event.action,
+      )
+    )
+      return;
+    notices.value = [
+      ...notices.value.slice(-1),
+      { action: event.action, entity: event.entity },
+    ];
+    window.clearTimeout(dismiss);
+    dismiss = window.setTimeout(() => {
+      notices.value = [];
+    }, 2400);
+  },
+);
 const icons = [
   LayoutDashboard,
   MapPinned,
@@ -230,6 +255,11 @@ function reset() {
 </script>
 <template>
   <div :class="{ compact: s.compact, still: !s.motion }">
+    <div class="notices" role="status" aria-live="polite" aria-atomic="true">
+      <span v-for="item in notices"
+        >{{ item.entity }} · {{ t(item.action) }}</span
+      >
+    </div>
     <p v-if="warning" role="alert">{{ t(warning) }}</p>
     <div v-if="!page" class="landing">
       <img

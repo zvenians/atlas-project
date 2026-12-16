@@ -284,6 +284,10 @@ export function restore(data: Store) {
         (v) =>
           v.service === data.maintenance.some((m) => m.id === v.id && !m.end),
       ) &&
+      data.summary.every(
+        (x) =>
+          validTime(x.at) && Number.isFinite(x.km) && Number.isFinite(x.load),
+      ) &&
       data.frames.length <= 240 &&
       data.frames.every(
         (x) => validTime(x.at) && x.fleet.every(validVehicle),

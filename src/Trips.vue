@@ -153,7 +153,20 @@ function jump(x: Trip) {
       ><input type="checkbox" v-model="s.offline" />{{
         t("Offline simulation", "Simulasi offline")
       }}</label
-    ><button :disabled="s.offline || !pending.length" @click="flush">
+    ><button
+      :title="
+        s.offline
+          ? t(
+              'Turn off offline simulation to retry',
+              'Nonaktifkan simulasi offline untuk mencoba lagi',
+            )
+          : !pending.length
+            ? t('Outbox empty', 'Antrean kosong')
+            : undefined
+      "
+      :disabled="s.offline || !pending.length"
+      @click="flush"
+    >
       {{ t("Retry") }} · {{ t("Outbox") }} ({{ pending.length }})</button
     >{{ problem }}
   </div>
@@ -252,6 +265,11 @@ function jump(x: Trip) {
         >
           {{ t("Clear") }}</button><button
           class="primary"
+          :title="
+            !ink
+              ? t('Signature required', 'Tanda tangan wajib diisi')
+              : undefined
+          "
           :disabled="busy || !ink"
         >
           {{ t("Confirm") }} e-POD

@@ -80,13 +80,11 @@ try {
     fs.readFileSync(await (await download).path(), "utf8"),
   );
   data.fleet[0].capacity = -5;
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "broken.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
   await btn("Confirm").click();
   await p
     .locator("dialog [role=alert]")
@@ -98,6 +96,54 @@ try {
   await nav("fleet");
   assert.match(await list.first().innerText(), /24000 kg/);
   assert.match(await list.first().innerText(), /Maintenance/);
+  await nav("shipments");
+  const create = main.getByRole("button", { name: /New shipment/ });
+  await create.click();
+  const modal = p.getByRole("dialog");
+  const date = modal.locator("input[type=datetime-local]").first();
+  await date.clear();
+  await date.press("Tab");
+  await btn("Save", modal).click();
+  assert.ok(await modal.isVisible());
+  await p.keyboard.press("Escape");
+  assert.equal(
+    await create.evaluate((el) => el === document.activeElement),
+    true,
+  );
+  await p.goBack();
+  await p.waitForURL("**/#fleet");
+  await p.goForward();
+  await p.waitForURL("**/#shipments");
+  await nav("dispatch");
+  assert.equal(
+    await main.getByRole("button", { name: /Rank vehicles/ }).isDisabled(),
+    true,
+  );
+  assert.match(
+    await main
+      .getByRole("button", { name: /Rank vehicles/ })
+      .getAttribute("title"),
+    /ready shipments/,
+  );
+  await nav("settings");
+  const file = p.locator("input[type=file]");
+  await file.setInputFiles({
+    name: "bad-hash.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...data,
+        proofs: [
+          {
+            signature: "data:image/png;base64,iVBORw0KGgo=",
+            hash: "f".repeat(64),
+          },
+        ],
+      }),
+    ),
+  });
+  await p.getByRole("alert").filter({ hasText: "Invalid backup" }).waitFor();
+  assert.equal(await modal.count(), 0);
   assert.deepEqual(errors, []);
   console.log("PASS");
 } finally {
