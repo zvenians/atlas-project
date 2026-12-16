@@ -396,7 +396,7 @@ export function transformToLocalFrame(pointLngLat, originLngLat, headingDeg) {
  * @param {number} [stepMeters=2.5] - Sampling interval along curve
  * @returns {{ samples: Array<{ dist: number, sLocal: number, x: number, z: number, lng: number, lat: number, heading: number, isCurved: boolean, tx: number, tz: number, nx: number, nz: number }>, originSample: object }}
  */
-export function getRouteWindow(waypoints, centerDistanceMeters, windowBefore = 60, windowAfter = 140, stepMeters = 2.5) {
+export function getRouteWindow(waypoints, centerDistanceMeters, windowBefore = 60, windowAfter = 140, stepMeters = 2.5, anchor = false) {
   const originSample = getRouteSample(waypoints, centerDistanceMeters, { isDistance: true });
   const total = originSample.totalDistanceMeters;
   if (total === 0) return { samples: [], originSample };
@@ -405,7 +405,7 @@ export function getRouteWindow(waypoints, centerDistanceMeters, windowBefore = 6
   const endDist = Math.min(total, centerDistanceMeters + windowAfter);
 
   const samples = [];
-  for (let s = startDist; s <= endDist; s += stepMeters) {
+  for (let s = anchor ? Math.floor(startDist/stepMeters)*stepMeters : startDist; s <= endDist; s += stepMeters) {
     const smp = getRouteSample(waypoints, s, { isDistance: true });
     const local = transformToLocalFrame(smp.lngLat, originSample.lngLat, originSample.headingDegrees);
     samples.push({
@@ -522,3 +522,4 @@ export function hubsToGeoJSON() {
     })),
   };
 }
+

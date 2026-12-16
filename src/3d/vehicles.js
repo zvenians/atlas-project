@@ -12,8 +12,8 @@ export const VEHICLE_TYPES = [
   {
     type: 'container',
     label: '40ft Container Semi-Trailer',
-    cabinColor: 0x1E293B,
-    trailerColor: 0x006837, // Maritime Deep Evergreen
+    cabinColor: 0xe3e7e3,
+    trailerColor: 0xa34822, // Maritime Deep Evergreen
     length: 15.2,
     width: 2.5,
     height: 4.05,
@@ -68,11 +68,11 @@ export const VEHICLE_TYPES = [
 
 // Authentic international container shipping line liveries with ISO 6346 markings
 const CONTAINER_LIVERIES = [
-  { name: 'Evergreen', color: 0x006837, text: 'EVERGREEN', code: 'EISU 894012 3', textColor: '#FFFFFF' },
-  { name: 'Maersk', color: 0x2563EB, text: 'MAERSK', code: 'MSKU 948120 4', textColor: '#FFFFFF' },
-  { name: 'Hapag-Lloyd', color: 0xEA580C, text: 'HAPAG-LLOYD', code: 'HLXU 481093 1', textColor: '#FFFFFF' },
-  { name: 'MSC', color: 0xF1F5F9, text: 'MEDITERRANEAN', code: 'MSCU 671204 8', textColor: '#0F172A' },
-  { name: 'ONE', color: 0xDB2777, text: 'ONE', code: 'ONEU 310948 5', textColor: '#FFFFFF' },
+  { name: 'Evergreen', color: 0xa34822, text: 'ATLAS', code: 'EISU 894012 3', textColor: '#FFFFFF' },
+  { name: 'Maersk', color: 0x2563EB, text: 'ATLAS', code: 'MSKU 948120 4', textColor: '#FFFFFF' },
+  { name: 'Hapag-Lloyd', color: 0xEA580C, text: 'ATLAS', code: 'HLXU 481093 1', textColor: '#FFFFFF' },
+  { name: 'MSC', color: 0xF1F5F9, text: 'ATLAS', code: 'MSCU 671204 8', textColor: '#0F172A' },
+  { name: 'ONE', color: 0xDB2777, text: 'ATLAS', code: 'ONEU 310948 5', textColor: '#FFFFFF' },
 ];
 
 // Texture Cache for dynamic high-resolution procedural textures
@@ -1172,14 +1172,14 @@ function createContainerSemiTruck(THREE, spec, index) {
   });
 
   const contSideMat = new THREE.MeshStandardMaterial({
-    color: livery.color,
+    color: 0xffffff,
     map: contSideTex || null,
     roughness: 0.45,
     metalness: 0.25,
   });
 
   const contDoorMat = new THREE.MeshStandardMaterial({
-    color: livery.color,
+    color: 0xffffff,
     map: contDoorTex || null,
     roughness: 0.4,
     metalness: 0.3,
@@ -1336,7 +1336,7 @@ function createContainerSemiTruck(THREE, spec, index) {
     trailerGroup.add(stripe);
   }
 
-  group.add(trailerGroup);
+  trailerGroup.name = 'articulated'; group.add(trailerGroup);
 
   // --- 2. 6x4 HEAVY COMMERCIAL TRACTOR UNIT (CAB-OVER-ENGINE) ---
   const cabW = 2.48;
@@ -1398,22 +1398,30 @@ function createContainerSemiTruck(THREE, spec, index) {
 
   // Curved Raked Windshield (14° rake)
   const windshieldGeo = new THREE.PlaneGeometry(cabW * 0.88, cabH * 0.38);
-  windshieldGeo.rotateX(-0.24);
+  windshieldGeo.rotateX(-0.06);
   const windshield = new THREE.Mesh(windshieldGeo, glassMat);
-  windshield.position.set(0, 2.05, cabD * 0.46 + 0.01);
+  windshield.position.set(0, 2.43, cabD * 0.46 + 0.05);
   cabGroup.add(windshield);
+  const trim = new THREE.MeshStandardMaterial({color:0x192b39, roughness:0.24});
+  windshield.material=trim;
+  for(const side of [-1,1]){
+    for(const [x,y,z,w,h,d] of [[1.25,2.42,.22,.03,.83,1.42],[1.26,1.87,-.36,.04,.055,.22],[1.44,2.31,1.04,.14,.48,.13],[1.34,2.59,1.04,.37,.05,.06],[1.25,1.01,0,.03,.12,2.1],[1.25,1.78,-.64,.02,1.8,.02]]){
+      const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),trim);part.position.set(x*side,y,z);cabGroup.add(part)
+    }
+  }
+  for(let n=0;n<5;n++){const grilleBar=new THREE.Mesh(new THREE.BoxGeometry(1.81,.035,.02),chromeMat); grilleBar.position.set(0,1.05+n*.19,1.15);cabGroup.add(grilleBar)}
 
   // Sun Visor with 5 Amber Clearance Marker Lamps
   const visorGeo = new THREE.BoxGeometry(cabW * 0.92, 0.14, 0.24);
   const visor = new THREE.Mesh(visorGeo, chromeMat);
-  visor.position.set(0, 2.30, cabD * 0.46 + 0.10);
+  visor.position.set(0, 2.94, cabD * 0.46 + 0.10);
   cabGroup.add(visor);
 
   const markerGeo = new THREE.BoxGeometry(0.08, 0.04, 0.04);
   const markerMat = new THREE.MeshBasicMaterial({ color: 0xF59E0B });
   for (const mx of [-cabW * 0.35, -cabW * 0.18, 0, cabW * 0.18, cabW * 0.35]) {
     const marker = new THREE.Mesh(markerGeo, markerMat);
-    marker.position.set(mx, 2.40, cabD * 0.46 + 0.18);
+    marker.position.set(mx, 3.02, cabD * 0.46 + 0.18);
     cabGroup.add(marker);
   }
 
@@ -1706,10 +1714,18 @@ export function createTruckMesh(THREE, spec, index) {
 
   // Windshield with procedural solar tint and reflection
   const windshieldGeo = new THREE.PlaneGeometry(cabW * 0.88, cabH * 0.36);
-  windshieldGeo.rotateX(-0.24);
+  windshieldGeo.rotateX(-0.06);
   const windshield = new THREE.Mesh(windshieldGeo, glassMat);
   windshield.position.set(0, 1.82, cabD * 0.45 + 0.01);
   cabGroup.add(windshield);
+  const trim = new THREE.MeshStandardMaterial({color:0x192b39, roughness:0.24});
+  windshield.material=trim;
+  for(const side of [-1,1]){
+    for(const [x,y,z,w,h,d] of [[1.25,2.42,.22,.03,.83,1.42],[1.26,1.87,-.36,.04,.055,.22],[1.44,2.31,1.04,.14,.48,.13],[1.34,2.59,1.04,.37,.05,.06],[1.25,1.01,0,.03,.12,2.1],[1.25,1.78,-.64,.02,1.8,.02]]){
+      const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),trim);part.position.set(x*side,y,z);cabGroup.add(part)
+    }
+  }
+  for(let n=0;n<5;n++){const grilleBar=new THREE.Mesh(new THREE.BoxGeometry(1.81,.035,.02),chromeMat); grilleBar.position.set(0,1.05+n*.19,1.15);cabGroup.add(grilleBar)}
 
   // Sun Visor
   const visorGeo = new THREE.BoxGeometry(cabW * 0.92, 0.14, 0.24);
@@ -2470,4 +2486,7 @@ export function createFleet(THREE) {
 
   return fleet;
 }
+
+
+
 
