@@ -31,7 +31,10 @@ const nav = async (x) => {
 async function download(name) {
   const waiting = p.waitForEvent("download");
   await click(name);
-  return (await waiting).path();
+  const file=await waiting;
+  const path=out+"/"+file.suggestedFilename();
+  await file.saveAs(path);
+  return path;
 }
 const choose = async (name, value) =>
   p.locator("main").getByLabel(name).first().selectOption(value);
@@ -143,12 +146,16 @@ try {
   await p.getByLabel("Compact").check();
   await p.getByLabel("Motion").check();
   const backup = await download("Export JSON");
+  assert.ok(backup.endsWith("/atlas.json"));
   await click("Reset");
   await click("Confirm", d);
   await nav("settings");
   await p.locator("input[type=file]").setInputFiles(backup);
   await click("Konfirmasi", d);
+  await p.waitForURL("**/#overview");
   await nav("settings");
+  assert.equal(await p.getByLabel("Compact").isChecked(),true);
+  assert.equal(await p.getByLabel("Quality 3D").inputValue(),"0.75");
   await choose("Persona", "Guest");
   assert.equal(await p.locator("aside nav a").count(), 3);
   await nav("settings");

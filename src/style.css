@@ -541,8 +541,9 @@ tr:hover td {
   position: absolute !important;
   bottom: 12px;
   right: 12px;
-  width: 200px;
+  width: min(200px, 28%);
   height: 144px;
+  max-height: 20%;
   border: 2px solid white;
   border-radius: 6px;
   z-index: 1;
