@@ -26,6 +26,7 @@ jobs:
       - run: npm run e2e
       - run: node tests/touch.mjs
       - run: node tests/controls.mjs
+      - run: node tests/interactions.mjs
       - run: node tests/responsive.mjs
       - run: node tests/road.mjs
       - if: always()

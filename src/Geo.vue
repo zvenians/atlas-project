@@ -125,7 +125,10 @@ function paint() {
         .bindTooltip(h.name + (props.heat ? " · " + n : ""), {
           permanent: !!props.heat || map.getZoom() > 13,
         })
-        .on("click", () => emit("hub", id))
+        .on("click", () => {
+          if (props.heat) emit("hub", id);
+          else map.setView(pos, 14);
+        })
         .addTo(overlay);
   }
 }
@@ -253,7 +256,14 @@ watch(
   paint,
 );
 watch(
-  () => [s.now, s.selected, props.fleet, ...s.layers, open.value.length],
+  () => [
+    s.now,
+    s.lang,
+    s.selected,
+    props.fleet,
+    ...s.layers,
+    open.value.length,
+  ],
   update,
   { flush: "post" },
 );

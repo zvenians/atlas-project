@@ -58,7 +58,13 @@ export const allowed = computed(
       }) as Record<string, string[]>
     )[s.role] || screens,
 );
+export const scope = ref<{ page: string; ids: string[]; label: string }>();
+export function drill(p: string, rows: { id: string }[], label: string) {
+  go(p);
+  scope.value = { page: p, ids: rows.map((x) => x.id), label };
+}
 export function go(p: string, search = "") {
+  scope.value = undefined;
   query.value = search;
   location.hash = p.toLowerCase();
   sync();
@@ -73,6 +79,7 @@ function sync() {
     : "";
   if (hash && page.value !== target)
     history.replaceState(null, "", "#" + page.value.toLowerCase());
+  if (scope.value?.page !== page.value) scope.value = undefined;
   dialog.value = "";
 }
 export function locate(i: number, view = "2D") {
@@ -99,6 +106,9 @@ export function download(
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 export function restore(data: Store) {
+  // Backfill the additional persisted diagnostic on earlier v3 snapshots.
+  if (data.version === 3 && data.outboxError === undefined)
+    data.outboxError = "";
   requireThat(
     data.version === 3 &&
       roles.includes(data.role) &&
@@ -259,6 +269,7 @@ export async function boot() {
       s.motion,
       s.scale,
       s.offline,
+      s.outboxError,
       s.playing,
       ...s.layers,
       s.audit.length,

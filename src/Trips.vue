@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { s, t, can, query, locate, sim, fail } from "./store";
+import { s, t, can, query, scope, locate, sim, fail } from "./store";
 import {
   fix,
   routeName,
@@ -22,7 +22,7 @@ const phase = ref(""),
   note = ref(""),
   busy = ref(false),
   ink = ref(0),
-  problem = ref("");
+  problem = ref(s.outboxError);
 const next: Record<string, string> = {
   Pickup: "Loaded",
   Loaded: "Driving",
@@ -34,6 +34,7 @@ function truck(x: Trip) {
 const list = computed(() =>
   s.trips.filter(
     (x) =>
+      (!scope.value || scope.value.ids.includes(x.id)) &&
       (s.role !== "Driver" || own(s, x)) &&
       (!phase.value || phase.value === x.phase) &&
       time(x.created).startsWith(date.value) &&
@@ -108,12 +109,12 @@ async function submit() {
   }
 }
 function flush() {
-  problem.value = "";
+  problem.value = s.outboxError = "";
   for (const p of pending.value) {
     try {
       deliver(s, p);
     } catch (e) {
-      problem.value = t("Conflict") + " " + p.trip;
+      problem.value = s.outboxError = t("Conflict") + " " + p.trip;
       fail(e);
     }
   }

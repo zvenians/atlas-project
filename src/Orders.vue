@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { s, go, can, t, action, page, query, csv, locate } from "./store";
+import {
+  s,
+  go,
+  can,
+  t,
+  action,
+  page,
+  query,
+  scope,
+  csv,
+  locate,
+} from "./store";
 import {
   ROUTES,
   HUBS,
@@ -10,7 +21,6 @@ import {
   requireThat,
   commit,
   rank,
-  lengths,
   eta,
   type Shipment,
 } from "./domain";
@@ -46,6 +56,7 @@ const filtered = computed(() =>
   s.shipments
     .filter(
       (a) =>
+        (!scope.value || scope.value.ids.includes(a.id)) &&
         (s.role !== "Customer" || a.client === "Demo A") &&
         (!dispatch.value || (a.status === "READY" && !a.hold)) &&
         (!status.value || a.status === status.value) &&
@@ -91,10 +102,21 @@ function save() {
         ? !old
         : old && ["DRAFT", "READY"].includes(old.status)),
   );
-  action(modal.value, a.id, route(a) + " · " + a.weight + " kg");
+  const summary = (x: Shipment) =>
+    [
+      route(x),
+      x.client,
+      x.cargo,
+      x.weight + " kg",
+      time(x.from),
+      time(x.until),
+      x.note,
+    ].join(" · ");
+  action(modal.value, a.id, (old ? summary(old) + " → " : "") + summary(a));
   if (old) Object.assign(old, a);
   else s.shipments.unshift(a);
   modal.value = "";
+  scope.value = undefined;
   query.value = status.value = date.value = fleet.value = hub.value = "";
   n.value = 0;
 }
@@ -141,6 +163,7 @@ function merge() {
   action("Import", "CSV", list.map((x) => x.id).join(", "));
   modal.value = "";
   rows.value = [];
+  scope.value = undefined;
   query.value = status.value = hub.value = date.value = fleet.value = "";
 }
 function stamp(e: Event) {
@@ -257,8 +280,10 @@ if (query.value === "+" && can.value) {
   </div>
   <p v-if="!filtered.length">{{ t("No data") }}</p>
   <div class="row">
-    <button v-if="n" @click="n -= 8">{{ t("Back") }}</button
-    ><button v-if="n + 8 < filtered.length" @click="n += 8">
+    <button v-if="n" @click="n -= 8">{{ t("Back") }}</button><button
+      v-if="n + 8 < filtered.length"
+      @click="n += 8"
+    >
       {{ t("Next") }}
     </button>
   </div>
@@ -341,8 +366,9 @@ if (query.value === "+" && can.value) {
       <p>{{ route(draft) }} · {{ draft.note }}</p>
       <p>{{ time(draft.from) }} → {{ time(draft.until) }}</p>
       <div class="row" v-if="can && ['DRAFT', 'READY'].includes(draft.status)">
-        <button @click="edit(draft)">{{ t("Edit") }}</button
-        ><button @click="change(draft.hold ? 'Release' : 'Hold')">
+        <button @click="edit(draft)">{{ t("Edit") }}</button><button
+          @click="change(draft.hold ? 'Release' : 'Hold')"
+        >
           {{ t(draft.hold ? "Release" : "Hold") }}</button
         ><button @click="modal = 'Cancel'">{{ t("Cancel") }}</button>
       </div>
@@ -352,12 +378,16 @@ if (query.value === "+" && can.value) {
           {{
             draft.delivered
               ? time(draft.delivered)
-              : "ETA " + time(eta(s, assigned))
+              : assigned.signal && assigned.route === draft.route
+                ? "ETA " + time(eta(s, assigned))
+                : "ETA —"
           }}
         </p>
         <button v-if="s.role !== 'Customer'" @click="go('Trips', draft.trip)">
-          {{ t("Trips") }}</button
-        ><button v-if="s.role !== 'Customer'" @click="locate(assigned.i)">
+          {{ t("Trips") }}</button><button
+          v-if="s.role !== 'Customer'"
+          @click="locate(assigned.i)"
+        >
           {{ t("Map") }}
         </button></template
       >

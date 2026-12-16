@@ -26,6 +26,7 @@ import {
   go,
   can,
   query,
+  scope,
   roles,
   screens,
   allowed,
@@ -350,6 +351,9 @@ function reset() {
               >
             </div>
           </div>
+          <button v-if="scope" @click="scope = undefined">
+            {{ scope.label }} · {{ scope.ids.length }} ×
+          </button>
           <Orders v-if="['Shipments', 'Dispatch'].includes(page)" :key="page" />
           <Fleet v-else-if="['Fleet', 'Map'].includes(page)" :key="page" />
           <Trips v-else-if="page === 'Trips'" />

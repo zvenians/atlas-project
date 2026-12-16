@@ -12,8 +12,9 @@ import {
   csv,
   locate,
   action,
+  drill,
 } from "./store";
-import { ROUTES, time, state, type Frame } from "./domain";
+import { ROUTES, time, state, eta, type Frame } from "./domain";
 import Modal from "./Modal.vue";
 const Geo = defineAsyncComponent(() => import("./Geo.vue"));
 const days = ref(7),
@@ -66,6 +67,20 @@ const priority = computed(() =>
       page: "Alerts",
     })),
     ...active.value
+      .filter(
+        (a) =>
+          a.status === "IN_TRANSIT" &&
+          s.fleet.some(
+            (v) =>
+              v.trip === a.trip && v.route === a.route && eta(s, v) > a.until,
+          ),
+      )
+      .map((a) => ({
+        id: a.id,
+        label: t("Delay") + " · ETA",
+        page: "Shipments",
+      })),
+    ...active.value
       .filter((a) => !a.hold && a.status === "READY")
       .map((a) => ({ id: a.id, label: t("READY"), page: "Dispatch" })),
   ].filter((x) => allowed.value.includes(x.page)),
@@ -113,7 +128,7 @@ function play() {
   timer = window.setInterval(() => {
     if (index.value < frames.value.length - 1) index.value++;
     else stop();
-  }, 1000 / speed.value);
+  }, 5000 / speed.value);
 }
 watch(speed, () => {
   if (playing.value) play();
@@ -280,7 +295,8 @@ function compact() {
           {{ t("Incidents by hub", "Insiden per simpul") }} ·
           {{ alerts.length }}
         </h2>
-        <button @click="go('Alerts', hub)">{{ t("Alerts") }}</button><button
+        <button @click="drill('Alerts', alerts, t('Alerts') + ' · ' + days)">
+          {{ t("Alerts") }}</button><button
           :disabled="!alerts.length"
           @click="csv('incidents', alerts)"
         >
@@ -288,6 +304,23 @@ function compact() {
         </button>
       </div>
       <Geo :heat="heat" :fleet="[]" @hub="hub = $event" />
+      <div class="row" v-if="hub">
+        <button
+          @click="
+            drill(
+              'Trips',
+              s.trips.filter(
+                (x) =>
+                  x.routes.some((i) => ROUTES[i].from === hub) &&
+                  x.created >= s.now - days * day,
+              ),
+              hub,
+            )
+          "
+        >
+          {{ t("Trips") }} · {{ hub }}
+        </button>
+      </div>
       <div
         class="table"
         role="region"
@@ -325,7 +358,7 @@ function compact() {
           </tbody>
         </table>
       </div>
-      <button @click="csv('fleet', fleet)">
+      <button :disabled="!fleet.length" @click="csv('fleet', fleet)">
         {{ t("Export") }} · {{ t("Telemetry") }}
       </button>
       <p>
@@ -335,14 +368,20 @@ function compact() {
         {{
           Math.round(
             (100 * fleet.reduce((n, v) => n + v.load, 0)) /
-              fleet.reduce((n, v) => n + v.capacity, 0),
+              (fleet.reduce((n, v) => n + v.capacity, 0) || 1),
           )
         }}%
       </p>
       <div class="row">
         <button
           v-for="x in new Set(current.map((a) => a.status))"
-          @click="go('Shipments', x)"
+          @click="
+            drill(
+              'Shipments',
+              current.filter((a) => a.status === x),
+              t(x) + ' · ' + days,
+            )
+          "
         >
           {{ t(x) }} · {{ current.filter((a) => a.status === x).length }}
         </button>

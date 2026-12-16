@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { s, t, can, page, action, go, query, locate } from "./store";
+import { s, t, can, page, action, go, query, scope, locate } from "./store";
 import {
   metrics,
   units,
@@ -31,6 +31,7 @@ const rule = ref(empty());
 const list = computed(() =>
   s.incidents.filter(
     (a) =>
+      (!scope.value || scope.value.ids.includes(a.id)) &&
       (!status.value || a.status === status.value) &&
       (!severity.value || a.severity === severity.value) &&
       (!age.value || s.now - a.at < age.value * 60000) &&
@@ -44,7 +45,21 @@ function save() {
   const r = rule.value,
     i = s.rules.findIndex((x) => x.id === r.id);
   requireThat(can.value && Number.isFinite(r.limit) && r.limit >= 0);
-  action(modal.value, r.id, r.metric + " > " + r.limit);
+  const summary = (x: typeof r) =>
+    [
+      x.metric + " > " + x.limit + units[metrics.indexOf(x.metric)],
+      x.type,
+      x.hub,
+      x.severity,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  action(
+    modal.value,
+    r.id,
+    (i >= 0 && modal.value === "Edit" ? summary(s.rules[i]) + " → " : "") +
+      summary(r),
+  );
   if (modal.value === "Delete") {
     requireThat(i >= 0);
     s.rules.splice(i, 1);
@@ -68,8 +83,7 @@ function incident(a: Incident) {
 <template>
   <div class="row tools">
     <button @click="go(page === 'Alerts' ? 'Rules' : 'Alerts')">
-      {{ t(page === "Alerts" ? "Rules" : "Alerts") }}</button
-    ><button
+      {{ t(page === "Alerts" ? "Rules" : "Alerts") }}</button><button
       class="primary"
       v-if="can && page === 'Rules'"
       @click="
@@ -133,14 +147,18 @@ function incident(a: Incident) {
     <section v-for="a in list" class="panel">
       <div class="row">
         <h2>{{ t(a.metric) }} · {{ a.vehicle }}</h2>
-        <b class="alert">{{ t(a.severity) }}</b
-        >{{ t(a.status) }} · ×{{ a.count }}
+        <b class="alert">{{ t(a.severity) }}</b>{{ t(a.status) }} · ×{{
+          a.count
+        }}
       </div>
       <p>{{ a.id }} · {{ time(a.at) }} → {{ time(a.last) }} · {{ a.note }}</p>
       <div class="row">
         <button @click="locate(s.fleet.findIndex((v) => v.id === a.vehicle))">
-          {{ t("Map") }}</button
-        ><button v-if="a.trip" @click="go('Trips', a.trip)">{{ a.trip }}</button
+          {{ t("Map") }}</button><button
+          v-if="a.trip"
+          @click="go('Trips', a.trip)"
+        >
+          {{ a.trip }}</button
         ><button
           class="primary"
           v-if="can && a.status !== 'RESOLVED'"

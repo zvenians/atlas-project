@@ -4,3 +4,4 @@ artifacts/
 Thumbs.db
 dist/
 .vercel/
+.env*

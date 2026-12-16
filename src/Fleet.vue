@@ -19,7 +19,21 @@ function resizeFilters() {
 }
 mobile.addEventListener("change", resizeFilters);
 onUnmounted(() => mobile.removeEventListener("change", resizeFilters));
-let y = 0;
+let y = 0,
+  dragged = false;
+function startDrag(e: PointerEvent) {
+  y = e.clientY;
+  dragged = false;
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+}
+function endDrag(e: PointerEvent) {
+  dragged = Math.abs(y - e.clientY) > 15;
+  if (dragged) expanded.value = y > e.clientY;
+}
+function toggleSheet(e: MouseEvent) {
+  if (!dragged || e.detail === 0) expanded.value = !expanded.value;
+  dragged = false;
+}
 const rows = computed(() =>
   s.fleet.filter(
     (v) =>
@@ -177,11 +191,9 @@ function select(i: number) {
           v-if="page === 'Map'"
           class="mobile handle"
           :aria-expanded="expanded"
-          @click="expanded = !expanded"
-          @pointerdown="y = $event.clientY"
-          @pointerup="
-            Math.abs(y - $event.clientY) > 15 && (expanded = y > $event.clientY)
-          "
+          @click="toggleSheet"
+          @pointerdown="startDrag"
+          @pointerup="endDrag"
         >
           {{ vehicle.id }} · {{ t("Details") }} {{ expanded ? "↓" : "↑" }}
         </button>

@@ -206,6 +206,7 @@ export function seed() {
     role: "Tenant Admin",
     lang: "ID",
     offline: false,
+    outboxError: "",
     compact: false,
     motion: true,
     quality: 1,

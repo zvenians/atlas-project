@@ -10,6 +10,7 @@ import {
   locate,
   action,
   open,
+  allowed,
 } from "./store";
 import { state, fix, time, routeName, lengths, eta, scenarios } from "./domain";
 defineProps<{ map?: boolean }>();
@@ -137,8 +138,13 @@ function service() {
       </p></template
     >
     <template v-if="tab === 'Trips'"
-      ><button v-if="v.trip" @click="go('Trips', v.trip)">{{ v.trip }}</button>
-      <p v-else>{{ t("No data") }}</p>
+      ><button
+        v-if="v.trip && allowed.includes('Trips')"
+        @click="go('Trips', v.trip)"
+      >
+        {{ v.trip }}
+      </button>
+      <p v-else>{{ v.trip || t("No data") }}</p>
       <p
         v-for="a in s.shipments.filter(
           (x) =>
