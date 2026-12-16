@@ -31,3 +31,10 @@ The table groups repeated row controls by action. W is tests/browser-smoke.mjs, 
 | Audit | Actor, date, export. | C |
 | Settings | Driver, Customer, Auditor, Tenant Admin, language and reload. | W, T |
 | Settings | Other personas, compact density, quality, motion, tour, backup, import, reset and attribution links. | C, I except external destinations |
+| Fleet | Minimum capacity, signal and sort selectors change the vehicle list. Empty signal filter results clear when the filter is reset. | continuity.mjs |
+| Analytics | Export service records for filtered fleet. Open a daily delivery count and check the shipment count. | continuity.mjs |
+| Replay | Pick a recorded vehicle and check live selection is unchanged. | continuity.mjs |
+| Settings | Reject invalid fleet capacity and corrupted signature hash. Reload to check previous data. | continuity.mjs |
+| Shipments | Clear time, attempt invalid save, Escape restores focus, history Back and Forward. | continuity.mjs |
+| Dispatch | Empty selection disables ranking with explanatory title. | continuity.mjs |
+| Alerts | Open associated shipment IDs from an incident. | I checks the linked shipment ID and exact row count. |

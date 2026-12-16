@@ -1,5 +1,7 @@
 # ATLAS 3.0.0 verification record
 
+See [the follow-up implementation and regression evidence](regression/README.md) for subsequent changes.
+
 Source was origin/main at fd0c58bc0c5c79d3b39e0a598081556efa7066a3. The implementation runs on [codex/atlas-overhaul](https://github.com/zvenians/atlas-project/pull/10). The last application commit for this report is d415dfd7c696237b4fb9a8dee98169f328571e9d. The [Vercel preview](https://atlas-project-git-codex-5b9c9b-simatupangkevin9-5900s-projects.vercel.app) uses project authentication. Production was left in place.
 
 ## Evidence

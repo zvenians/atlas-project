@@ -81,6 +81,10 @@ try {
   await click(/TRK-002/, p.locator(".list"));
   await click(/Alerts/, p.locator(".inspector"));
   assert.match(await main.innerText(), /Critical/);
+  await click("S-1002");
+  await p.waitForURL("**/#shipments");
+  assert.equal(await main.locator("tbody tr").count(), 1);
+  assert.match(await main.locator("tbody").innerText(), /S-1002/);
   await nav("analytics");
   await click("Alerts");
   await nav("analytics");
