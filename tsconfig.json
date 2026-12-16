@@ -1,2 +1,14 @@
-{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","allowJs":true,"skipLibCheck":true,"strict":true,"allowImportingTsExtensions":true,"noEmit":true,"types":["vite/client"]},"include":["src/*.vue","src/*.ts"]}
-
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src/*.vue", "src/*.ts"]
+}

@@ -1,0 +1,6 @@
+artifacts
+docs
+tests
+.github
+node_modules
+dist
