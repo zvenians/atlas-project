@@ -673,6 +673,7 @@ class Road {
         const colR = new THREE.Mesh(colGeo, gantrySteelMat);
         colR.position.set(8.5, 3.9, 0);
         scGroup.add(colR);
+        scGroup.userData.supports = [colL, colR];
 
         const beamGeo = new THREE.BoxGeometry(17.6, 0.45, 0.45);
         const beam = new THREE.Mesh(beamGeo, gantrySteelMat);
@@ -1105,6 +1106,8 @@ export function mount(host, read, fail) {
     transition = 0;
   const cameraStart = new T.Vector3(),
     cameraEnd = new T.Vector3();
+  const supportPosition = new T.Vector3();
+  const obstacles = [...road._trackingPolePool, ...road._trackingSceneryPool];
   const glassWheels = [];
   if (v.i === 3)
     loadHeroGLBTruck(T)
@@ -1272,17 +1275,33 @@ export function mount(host, read, fail) {
         if (x >= 1) transition = 0;
       }
       camera.lookAt(-2, 1.7, mode === "Chase" ? 9 : 0);
-      for (const obj of [
-        ...road._trackingPolePool,
-        ...road._trackingSceneryPool,
-      ]) {
+      for (const obj of obstacles) {
         if (!obj.visible) continue;
+        // A portal spans both carriageways. Its center is not the obstruction.
+        if (obj.userData.supports) {
+          for (const column of obj.userData.supports) {
+            column.getWorldPosition(supportPosition);
+            const u = (supportPosition.x + 2.1) / (camera.position.x + 2.1);
+            if (
+              u > 0 &&
+              u < 1 &&
+              Math.abs(supportPosition.z - u * camera.position.z) <
+                (1 - u) * 8.5 + 1
+            ) {
+              obj.visible = false;
+              break;
+            }
+          }
+          if (Math.abs(obj.position.z) < 10 && camera.position.y > 7)
+            obj.visible = false;
+          continue;
+        }
         const fraction = (obj.position.x + 2) / (camera.position.x + 2);
         if (
           fraction > 0 &&
           fraction < 1 &&
           Math.abs(obj.position.z - camera.position.z * fraction) <
-            (obj.userData.isGantry ? 1 : 4)
+            4 + (1 - fraction) * 5
         )
           obj.visible = false;
       }
